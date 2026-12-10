@@ -38,7 +38,7 @@ def to_csv(df):
 st.sidebar.title('Car Listings Senegal')
 page = st.sidebar.radio(
     'Menu',
-    ['Home', 'Scrape data', 'Download raw data (Web Scraper)', 'Dashboard', 'Evaluation forms']
+    ['Home', 'User guide', 'Scrape data', 'Download raw data (Web Scraper)', 'Dashboard', 'Evaluation forms']
 )
 st.sidebar.caption('Final Exam Project, Data Collection. YOBARA DANGMO Axel Junior')
 
@@ -66,6 +66,89 @@ if page == 'Home':
     st.write('**Download raw data**: download the uncleaned data obtained with the Web Scraper extension.')
     st.write('**Dashboard**: explore the cleaned data stored in the database.')
     st.write('**Evaluation forms**: give your opinion on the application (Kobo or Google Forms).')
+
+
+# ---------------------------------------------------------------
+# USER GUIDE (project instructions)
+# ---------------------------------------------------------------
+elif page == 'User guide':
+    st.title('User guide')
+    st.header('Final Exam Project: Data Collection')
+    st.write('*Web scraping, data cleaning and deployment of a Streamlit application*')
+
+    st.subheader('1. Project overview')
+    st.write(
+        'This individual exam project covers data collection through web scraping, data cleaning, '
+        'and the deployment of an application that can scrape, visualize and evaluate the collected data. '
+        'It relies on two distinct data sources, described below.'
+    )
+    st.write(
+        'This work is strictly individual. Any similarity in code or content between two students '
+        'will be treated as plagiarism and penalized accordingly.'
+    )
+
+    st.subheader('2. Data sources')
+    st.markdown('**2.1 Source 1: Dakar-Auto (cars for sale in Senegal)**')
+    st.write('https://dakar-auto.com/senegal/voitures-4?&page=1')
+    st.write('Pagination: all available pages of the listings, from page 1 to the last page.')
+    st.write('Variables to extract:')
+    st.table(pd.DataFrame({
+        'Variable': ['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9', 'V10', 'V11'],
+        'Description': ['Brand (make)', 'Model', 'Year', 'Condition (used, new, ...)', 'Price', 'Mileage',
+                        'Transmission', 'Fuel type', 'Owner (seller)', 'Image URL',
+                        'Vehicle category (4x4s & SUVs, ...)'],
+    }).set_index('Variable'))
+    st.markdown('**2.2 Source 2: Gaaraas (Dakar car listings)**')
+    st.write('https://www.gaaraas.com/fr/users/dakar-auto?page=2')
+    st.write('Pagination: 100 pages, starting from page 1.')
+    st.write('Variables to extract:')
+    st.table(pd.DataFrame({
+        'Variable': ['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7'],
+        'Description': ['Brand (make)', 'Model', 'Year', 'Price', 'Mileage', 'Gearbox type', 'Region of sale'],
+    }).set_index('Variable'))
+
+    st.subheader('3. Tasks')
+    st.write('The following tasks must be completed for each of the two data sources presented above.')
+    st.markdown('**3.1 Scraping and cleaning (coding)**')
+    st.write('Scrape and clean the data across all the specified pages, using Selenium only. '
+             'The use of BeautifulSoup is not allowed for this part.')
+    st.markdown('**3.2 Scraping without cleaning (no-code)**')
+    st.write('Scrape the raw data, without cleaning it, across all the specified pages, '
+             'using the no-code tool Web Scraper (Chrome extension).')
+    st.markdown('**3.3 Streamlit application**')
+    st.write('Build and deploy a Streamlit application that allows users to:')
+    st.markdown(
+        '- scrape data across multiple pages;\n'
+        '- download the raw (uncleaned) data obtained with the no-code Web Scraper tool;\n'
+        '- view a dashboard of the cleaned data obtained with Selenium;\n'
+        '- access the two evaluation forms for the application (Kobo and Google Forms).'
+    )
+    st.markdown('**3.4 Database**')
+    st.write('Create a SQL database connected to the application to store the collected data '
+             '(one table per data source, or a schema suited to both sources).')
+    st.markdown('**3.5 Evaluation forms**')
+    st.write('Create two versions of the application evaluation form: one on Kobo and the other on Google Forms. '
+             'The questions, sections, field types and conditional logic to reproduce are detailed in the '
+             'specification document provided separately. Both forms must be accessible directly from the deployed application.')
+
+    st.subheader('4. Requirements')
+    st.markdown(
+        '- Stay as close as possible to what was covered in class, especially for the coding-based scraping.\n'
+        '- Strictly individual work: zero tolerance for plagiarism between students.'
+    )
+
+    st.subheader('5. Deliverables')
+    st.markdown(
+        '- Link to the deployed application.\n'
+        '- Link to the GitHub repository.\n'
+        '- Link to a 10-minute video recording, structured as follows: 8 minutes explaining the code, '
+        '2 minutes demonstrating the application.'
+    )
+
+    st.subheader('6. Submission date')
+    st.write('Friday, December 11, 2026')
+    st.write('Link for the submission: '
+             'https://docs.google.com/forms/d/e/1FAIpQLSd4STAPEh_3hPm95D_SDd7Mzd-gcFI-8cfy1sT9YfljyZpsTA/viewform?usp=header')
 
 
 # ---------------------------------------------------------------
