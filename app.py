@@ -339,8 +339,15 @@ def guide_page():
     )
 
     st.subheader('4. Raw data')
-    st.write('This page gives the data collected with the Web Scraper Chrome extension, without any cleaning. '
-             'For each source you can see the data dimension (rows and columns), the full table and download the CSV file.')
+    st.write('This page gives the data collected with the Web Scraper Chrome extension, without any cleaning.')
+    st.markdown(
+        '1. Choose the **dataset**: Dakar-Auto or Gaaraas.\n'
+        '2. The cards give the number of rows and columns, and the button downloads the full CSV file.\n'
+        '3. In **Preview**, choose the **first**, **last** or **random** rows, the number of rows and the columns '
+        'to show. **Show all rows** displays the whole file. In random mode, **New random rows** gives other rows.\n'
+        '4. **Column summary** gives, for each column, its type, the number of filled and empty values, the number '
+        'of different values and an example.'
+    )
     st.write('These files have two extra columns added by Web Scraper: `web_scraper_order` (order of the row) '
              'and `web_scraper_start_url` (page where the car was found). In the Dakar-Auto file, the image '
              'address is relative (`/img/...`): add `https://dakar-auto.com` in front to open it.')
@@ -688,26 +695,67 @@ def dashboard_page():
 # ---------------------------------------------------------------
 # RAW DATA (WEB SCRAPER)
 # ---------------------------------------------------------------
+@st.cache_data(show_spinner = False)
+def column_summary(path):
+    df_raw = get_raw(path)
+    return pd.DataFrame({
+        'column': df_raw.columns,
+        'type': [str(t) for t in df_raw.dtypes],
+        'filled values': [fmt_int(df_raw[c].notna().sum()) for c in df_raw.columns],
+        'empty values': [fmt_int(df_raw[c].isna().sum()) for c in df_raw.columns],
+        'different values': [fmt_int(df_raw[c].nunique()) for c in df_raw.columns],
+        'example': [str(df_raw[c].dropna().iloc[0]) if df_raw[c].notna().any() else '' for c in df_raw.columns],
+    })
+
+
 def raw_page():
     header('Raw data', 'Data collected with the Web Scraper Chrome extension, without cleaning.')
-    for source, path in RAW_FILES.items():
-        with st.container(key = f'card_raw_{source}'):
-            st.subheader(source)
-            if not os.path.exists(path):
-                st.warning(f'File not found: {path}')
-                continue
-            df_raw = get_raw(path)
-            c1, c2, c3 = st.columns([1, 1, 2])
-            kpi(c1, 'Rows', fmt_int(df_raw.shape[0]), icon = ':material/table_rows:')
-            kpi(c2, 'Columns', fmt_int(df_raw.shape[1]), icon = ':material/view_column:')
-            with c3:
-                st.write('')
-                st.download_button(f'Download {os.path.basename(path)}', get_file_bytes(path),
-                                   os.path.basename(path), 'text/csv', key = source,
-                                   type = 'primary', icon = ':material/download:')
-            st.write('')
-            st.caption(f'Data dimension: {fmt_int(df_raw.shape[0])} rows and {df_raw.shape[1]} columns.')
-            st.dataframe(df_raw, width = 'stretch', hide_index = True, height = 420)
+    source = st.segmented_control('Dataset', list(RAW_FILES), default = 'Dakar-Auto', required = True,
+                                  key = 'raw_source')
+    path = RAW_FILES[source]
+    if not os.path.exists(path):
+        st.warning(f'File not found: {path}')
+        return
+    df_raw = get_raw(path)
+
+    c1, c2, c3 = st.columns([1, 1, 2], vertical_alignment = 'center')
+    kpi(c1, 'Rows', fmt_int(df_raw.shape[0]), icon = ':material/table_rows:', hero = True)
+    kpi(c2, 'Columns', fmt_int(df_raw.shape[1]), icon = ':material/view_column:')
+    with c3:
+        st.download_button(f'Download {os.path.basename(path)}', get_file_bytes(path), os.path.basename(path),
+                           'text/csv', type = 'primary', icon = ':material/download:')
+        st.caption(f'Data dimension: {fmt_int(df_raw.shape[0])} rows and {df_raw.shape[1]} columns.')
+
+    # data preview
+    with st.container(key = 'card_preview'):
+        card_header('Preview', 'Choose which rows and columns to look at')
+        with st.container(horizontal = True, vertical_alignment = 'bottom', gap = 'medium'):
+            mode = st.segmented_control('Rows', ['First', 'Last', 'Random'], default = 'First', required = True,
+                                        key = 'raw_mode')
+            n = st.number_input('Number of rows', min_value = 5, max_value = 500, value = 10, step = 5,
+                                key = 'raw_n', width = 160)
+            show_all = st.toggle('Show all rows', key = 'raw_all')
+        columns = st.multiselect('Columns', list(df_raw.columns), default = list(df_raw.columns),
+                                 key = f'raw_cols_{source}')
+        if not columns:
+            st.info('Choose at least one column.')
+            return
+        if show_all:
+            preview = df_raw[columns]
+        elif mode == 'First':
+            preview = df_raw[columns].head(int(n))
+        elif mode == 'Last':
+            preview = df_raw[columns].tail(int(n))
+        else:
+            if st.button('New random rows', icon = ':material/shuffle:', type = 'tertiary'):
+                st.session_state['raw_seed'] = st.session_state.get('raw_seed', 0) + 1
+            preview = df_raw[columns].sample(min(int(n), len(df_raw)), random_state = st.session_state.get('raw_seed', 0))
+        st.caption(f'{fmt_int(len(preview))} rows and {len(columns)} columns shown.')
+        st.dataframe(preview, width = 'stretch', hide_index = False, height = 'auto' if len(preview) <= 15 else 420)
+
+    with st.expander('Column summary', icon = ':material/analytics:'):
+        summary = column_summary(path)
+        st.dataframe(summary, width = 'stretch', hide_index = True)
 
 
 # ---------------------------------------------------------------
