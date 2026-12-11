@@ -1,5 +1,6 @@
 # Scraping and cleaning functions (same code as the Selenium notebook)
 import os
+import time
 import pandas as pd
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -25,17 +26,22 @@ def get_driver():
     return webdriver.Chrome(options=options)
 
 
-def scrape_dakar_auto(nb_pages, progress=None):
+def scrape_dakar_auto(nb_pages, progress=None, start_page=1):
     driver = get_driver()
     df = pd.DataFrame()
     try:
-        for index_page in range(1, nb_pages + 1):
+        for index_page in range(start_page, start_page + nb_pages):
             # url
             url = DAKAR_AUTO_URL.format(index_page)
             # launch(open) the page
             driver.get(url)
             # get the containers
             containers = driver.find_elements(By.CSS_SELECTOR, 'div.listings-cards__list-item')
+            # if the page did not load well (less than 20 cars), wait and open it again
+            if len(containers) < 20:
+                time.sleep(3)
+                driver.get(url)
+                containers = driver.find_elements(By.CSS_SELECTOR, 'div.listings-cards__list-item')
             # get the data from all the containers
             data = []
             for container in containers:
@@ -48,13 +54,16 @@ def scrape_dakar_auto(nb_pages, progress=None):
                     brand = href.split('/')[-3]
                     model = href.split('/')[-2]
                     year = title.split()[-1]
+                    # the other fields can be missing: we use find_elements, so the car is kept with an empty value
                     # get the condition
-                    condition = container.find_element(By.CSS_SELECTOR, 'small.badge').text
+                    condition = container.find_elements(By.CSS_SELECTOR, 'small.badge')
+                    condition = condition[0].text if len(condition) > 0 else ''
                     # get the category
-                    category = container.find_element(By.CSS_SELECTOR, 'h4.listing-card__header__category').text
-                    category = category.replace(condition, '').strip()
+                    category = container.find_elements(By.CSS_SELECTOR, 'h4.listing-card__header__category')
+                    category = category[0].text.replace(condition, '').strip() if len(category) > 0 else None
                     # get the price
-                    price = container.find_element(By.CSS_SELECTOR, 'h3.listing-card__header__price').text
+                    price = container.find_elements(By.CSS_SELECTOR, 'h3.listing-card__header__price')
+                    price = price[0].text if len(price) > 0 else None
                     # get the mileage, the transmission and the fuel type
                     mileage = None
                     transmission = None
@@ -70,9 +79,11 @@ def scrape_dakar_auto(nb_pages, progress=None):
                         else:
                             fuel = value
                     # get the owner
-                    owner = container.find_element(By.CSS_SELECTOR, 'p.time-author a').text
+                    owner = container.find_elements(By.CSS_SELECTOR, 'p.time-author a')
+                    owner = owner[0].text if len(owner) > 0 else None
                     # get the url of the image
-                    image_url = container.find_element(By.CSS_SELECTOR, 'img').get_attribute('src')
+                    image_url = container.find_elements(By.CSS_SELECTOR, 'img')
+                    image_url = image_url[0].get_attribute('src') if len(image_url) > 0 else None
                     dic = {
                         'brand': brand,
                         'model': model,
@@ -93,24 +104,29 @@ def scrape_dakar_auto(nb_pages, progress=None):
             DF = pd.DataFrame(data)
             df = pd.concat([df, DF], axis = 0).reset_index(drop = True)
             if progress is not None:
-                progress(index_page, nb_pages)
+                progress(index_page - start_page + 1, nb_pages, index_page)
     finally:
         # close the driver
         driver.quit()
     return df
 
 
-def scrape_gaaraas(nb_pages, progress=None):
+def scrape_gaaraas(nb_pages, progress=None, start_page=1):
     driver = get_driver()
     df = pd.DataFrame()
     try:
-        for index_page in range(1, nb_pages + 1):
+        for index_page in range(start_page, start_page + nb_pages):
             # url
             url = GAARAAS_URL.format(index_page)
             # launch(open) the page
             driver.get(url)
             # get the containers
             containers = driver.find_elements(By.CSS_SELECTOR, 'div.ad-specification')
+            # if the page is empty, wait and open it again (the last pages of the site are really empty)
+            if len(containers) == 0:
+                time.sleep(2)
+                driver.get(url)
+                containers = driver.find_elements(By.CSS_SELECTOR, 'div.ad-specification')
             # get the data from all the containers
             data = []
             for container in containers:
@@ -120,14 +136,19 @@ def scrape_gaaraas(nb_pages, progress=None):
                     year = title.split()[0]
                     brand = title.split()[1]
                     model = ' '.join(title.split()[2:])
+                    # the other fields can be missing: we use find_elements, so the car is kept with an empty value
                     # get the price
-                    price = container.find_element(By.CSS_SELECTOR, 'span.price').text
+                    price = container.find_elements(By.CSS_SELECTOR, 'span.price')
+                    price = price[0].text if len(price) > 0 else None
                     # get the mileage
-                    mileage = container.find_element(By.CSS_SELECTOR, 'div.ad-vehicle-mileage div.value').text
+                    mileage = container.find_elements(By.CSS_SELECTOR, 'div.ad-vehicle-mileage div.value')
+                    mileage = mileage[0].text if len(mileage) > 0 else None
                     # get the gearbox type
-                    gearbox = container.find_element(By.CSS_SELECTOR, 'div.transmission span').text
+                    gearbox = container.find_elements(By.CSS_SELECTOR, 'div.transmission span')
+                    gearbox = gearbox[0].text if len(gearbox) > 0 else None
                     # get the region of sale
-                    region = container.find_element(By.CSS_SELECTOR, 'div.location').text
+                    region = container.find_elements(By.CSS_SELECTOR, 'div.location')
+                    region = region[0].text if len(region) > 0 else None
                     dic = {
                         'brand': brand,
                         'model': model,
@@ -144,7 +165,7 @@ def scrape_gaaraas(nb_pages, progress=None):
             DF = pd.DataFrame(data)
             df = pd.concat([df, DF], axis = 0).reset_index(drop = True)
             if progress is not None:
-                progress(index_page, nb_pages)
+                progress(index_page - start_page + 1, nb_pages, index_page)
     finally:
         # close the driver
         driver.quit()
@@ -170,6 +191,8 @@ def clean_dakar_auto(df_dakar_auto):
     df_dakar_auto_clean['owner'] = df_dakar_auto_clean['owner'].str.replace('Par ', '').str.strip()
     # image by default when there is no photo -> empty
     df_dakar_auto_clean.loc[df_dakar_auto_clean['image_url'].str.contains('empty_car_logo', na = False), 'image_url'] = None
+    # impossible years (typing errors like 0 or 20072010) -> empty
+    df_dakar_auto_clean.loc[(df_dakar_auto_clean['year'] < 1950) | (df_dakar_auto_clean['year'] > 2027), 'year'] = None
     # remove the duplicates
     df_dakar_auto_clean = df_dakar_auto_clean.drop_duplicates().reset_index(drop = True)
     return df_dakar_auto_clean
@@ -179,6 +202,14 @@ def clean_gaaraas(df_gaaraas):
     if df_gaaraas.empty:
         return df_gaaraas
     df_gaaraas_clean = df_gaaraas.copy()
+    # some titles have no year (ex: 'Citroen C3'): the brand is then in 'year' and the model in 'brand'
+    no_year = pd.to_numeric(df_gaaraas_clean['year'], errors = 'coerce').isna()
+    brand_no_year = df_gaaraas_clean.loc[no_year, 'brand'].copy()
+    df_gaaraas_clean.loc[no_year, 'brand'] = df_gaaraas_clean.loc[no_year, 'year']
+    df_gaaraas_clean.loc[no_year, 'model'] = brand_no_year
+    df_gaaraas_clean.loc[no_year, 'year'] = None
+    # 'Mercedes‒Benz' is written with a special dash -> normal dash
+    df_gaaraas_clean['brand'] = df_gaaraas_clean['brand'].str.replace('‒', '-')
     # year : text -> number
     df_gaaraas_clean['year'] = pd.to_numeric(df_gaaraas_clean['year'], errors = 'coerce').astype('Int64')
     # price : '3 800 000' -> 3800000
@@ -194,6 +225,8 @@ def clean_gaaraas(df_gaaraas):
     land = df_gaaraas_clean['brand'] == 'Land'
     df_gaaraas_clean.loc[land, 'model'] = df_gaaraas_clean.loc[land, 'model'].str.replace('Rover ', '', n = 1)
     df_gaaraas_clean.loc[land, 'brand'] = 'Land Rover'
+    # impossible years -> empty
+    df_gaaraas_clean.loc[(df_gaaraas_clean['year'] < 1950) | (df_gaaraas_clean['year'] > 2027), 'year'] = None
     # remove the duplicates
     df_gaaraas_clean = df_gaaraas_clean.drop_duplicates().reset_index(drop = True)
     return df_gaaraas_clean
