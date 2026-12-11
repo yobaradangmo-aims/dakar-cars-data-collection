@@ -1,9 +1,9 @@
 import os
+import numpy as np
 import pandas as pd
-import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
-from scraper import scrape_dakar_auto, scrape_gaaraas
 import time
 from datetime import datetime
 from database import save_data, load_data, TABLES, LIVE_TABLES
@@ -127,9 +127,35 @@ h2, h3 {{color: {INK}; letter-spacing: -0.4px;}}
 # ---------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------
-@st.cache_data
+@st.cache_resource(show_spinner = False)
 def get_table(table):
+    # loaded once from the SQL database and shared by all the pages (read only)
     return load_data(table)
+
+
+@st.cache_resource(show_spinner = False)
+def get_raw(path):
+    return pd.read_csv(path)
+
+
+@st.cache_resource(show_spinner = False)
+def get_file_bytes(path):
+    with open(path, 'rb') as f:
+        return f.read()
+
+
+@st.cache_resource(show_spinner = False, max_entries = 30)
+def get_filtered(table, brands, year_min, year_max, exclude):
+    df = get_table(table)
+    base = df
+    if exclude:
+        base = base[(base['price'].isna() | base['price'].between(100000, 200000000))
+                    & (base['mileage'].isna() | (base['mileage'] >= 100))]
+    data = base
+    if brands:
+        data = data[data['brand'].isin(brands)]
+    data = data[data['year'].between(year_min, year_max) | data['year'].isna()]
+    return base, data
 
 
 def to_csv(df):
@@ -199,17 +225,18 @@ def show(fig, **kwargs):
 
 
 def hbar(d, label, value, hover_value):
-    fig = px.bar(d, x = value, y = label, orientation = 'h', custom_data = [hover_value])
-    fig.update_traces(marker_color = GREEN, marker_line_width = 0,
-                      hovertemplate = '<b>%{y}</b><br>%{customdata[0]}<extra></extra>')
+    # plotly graph_objects is used instead of plotly express: it builds the charts about 10 times faster
+    fig = go.Figure(go.Bar(x = d[value], y = d[label], orientation = 'h', customdata = d[[hover_value]],
+                           marker_color = GREEN, marker_line_width = 0,
+                           hovertemplate = '<b>%{y}</b><br>%{customdata[0]}<extra></extra>'))
     fig.update_yaxes(categoryorder = 'total ascending', title = None)
     return fig
 
 
 def vbar(d, label, value, hover_value):
-    fig = px.bar(d, x = label, y = value, custom_data = [hover_value])
-    fig.update_traces(marker_color = GREEN, marker_line_width = 0,
-                      hovertemplate = '<b>%{x}</b><br>%{customdata[0]}<extra></extra>')
+    fig = go.Figure(go.Bar(x = d[label], y = d[value], customdata = d[[hover_value]],
+                           marker_color = GREEN, marker_line_width = 0,
+                           hovertemplate = '<b>%{x}</b><br>%{customdata[0]}<extra></extra>'))
     return fig
 
 
@@ -379,6 +406,9 @@ def scrape_page():
                    'It is not taken from the data already stored in the dashboard.')
         return
 
+    # Selenium is imported only when needed, so the other pages open faster
+    from scraper import scrape_dakar_auto, scrape_gaaraas
+
     bar = st.progress(0, text = 'Starting the browser...')
 
     def progress(done, total, page):
@@ -422,7 +452,7 @@ def scrape_page():
                                     'As it is on the website, not cleaned.')
     config = {'image_url': st.column_config.ImageColumn('photo')} if 'image_url' in df_raw.columns else {}
     box.dataframe(df_raw, width = 'stretch', hide_index = True, column_config = config)
-    box.download_button('Download the scraped data (CSV)', to_csv(df_raw),
+    box.download_button('Download the scraped data (CSV)', lambda: to_csv(df_raw),
                         f'{TABLES[source]}_live_raw.csv', 'text/csv', icon = ':material/download:')
 
 
@@ -474,6 +504,32 @@ def car_details(row):
                            'value': [row[c] for c in others]}).set_index(''))
 
 
+@st.fragment
+def listings_table(data, source):
+    # fragment: selecting a row only reruns this table, not the whole dashboard
+    with st.container(key = 'card_table'):
+        t1, t2 = st.columns([3, 1], vertical_alignment = 'center')
+        shown = data.head(500)
+        with t1:
+            card_header('Listings', f'{fmt_int(len(data))} rows after the filters, the first {len(shown)} are shown. '
+                                    'Select a row to see the details of the car.')
+        with t2:
+            st.download_button('Download all (CSV)', lambda: to_csv(data), f'{TABLES[source]}_filtered.csv',
+                               'text/csv', icon = ':material/download:', width = 'stretch')
+        config = {
+            'price': st.column_config.NumberColumn('price (F CFA)', format = 'localized'),
+            'mileage': st.column_config.NumberColumn('mileage (km)', format = 'localized'),
+            'year': st.column_config.NumberColumn('year', format = '%d'),
+        }
+        if 'image_url' in shown.columns:
+            config['image_url'] = st.column_config.ImageColumn('photo')
+        event = st.dataframe(shown, width = 'stretch', hide_index = True, column_config = config, height = 420,
+                             on_select = 'rerun', selection_mode = 'single-row', key = 'data_table')
+        rows = event.selection.rows if event is not None else []
+        if rows:
+            car_details(shown.iloc[rows[0]])
+
+
 def dashboard_page():
     top_left, top_right = st.columns([3, 1.3], vertical_alignment = 'bottom')
     with top_left:
@@ -507,14 +563,7 @@ def dashboard_page():
         exclude = st.toggle('Hide outliers', value = True,
                             help = 'Price outside 100 000 to 200 000 000 F CFA, mileage under 100 km')
 
-    base = df.copy()
-    if exclude:
-        base = base[base['price'].isna() | base['price'].between(100000, 200000000)]
-        base = base[base['mileage'].isna() | (base['mileage'] >= 100)]
-    data = base.copy()
-    if chosen_brands:
-        data = data[data['brand'].isin(chosen_brands)]
-    data = data[data['year'].between(year_range[0], year_range[1]) | data['year'].isna()]
+    base, data = get_filtered(TABLES[source], tuple(chosen_brands), year_range[0], year_range[1], exclude)
     if data.empty:
         st.warning('No listing matches these filters.')
         return
@@ -562,8 +611,8 @@ def dashboard_page():
     with c2.container(key = 'greencard_gearbox'):
         card_header('Gearbox', 'Share of the listings')
         d = count_table(data, gearbox_col)
-        fig = px.pie(d, names = gearbox_col, values = 'listings', hole = 0.72,
-                     color_discrete_sequence = [GREEN, DARK, LIGHT_GREEN])
+        fig = go.Figure(go.Pie(labels = d[gearbox_col], values = d['listings'], hole = 0.72,
+                               marker_colors = [GREEN, DARK, LIGHT_GREEN][:len(d)]))
         fig.update_traces(textinfo = 'none', sort = False, marker_line_color = PALE_GREEN, marker_line_width = 3,
                           hovertemplate = '<b>%{label}</b><br>%{value:,} listings (%{percent})<extra></extra>')
         fig.update_layout(height = 230, margin = dict(l = 0, r = 0, t = 0, b = 0), showlegend = False,
@@ -602,7 +651,7 @@ def dashboard_page():
     with c2.container(key = 'card_price_year'):
         card_header('Median price by year of the car (F CFA)', 'Recent cars are more expensive')
         d = data.dropna(subset = ['year', 'price']).groupby('year')['price'].median().reset_index()
-        fig = px.area(d, x = 'year', y = 'price')
+        fig = go.Figure(go.Scatter(x = d['year'], y = d['price'], mode = 'lines', fill = 'tozeroy'))
         fig.update_traces(line_color = GREEN, line_width = 2, fillcolor = 'rgba(61,187,75,0.14)',
                           hovertemplate = '<b>%{x}</b><br>%{y:,.0f} F CFA<extra></extra>')
         show(style(fig, height = 330, y_title = 'Median price (F CFA)'))
@@ -613,9 +662,14 @@ def dashboard_page():
         card_header('Distribution of prices (F CFA)', 'The 2 % most expensive cars are not shown')
         p = data['price'].dropna()
         p = p[p <= p.quantile(0.98)]
-        fig = px.histogram(p, x = 'price', nbins = 40)
-        fig.update_traces(marker_color = GREEN, marker_line_color = 'white', marker_line_width = 1,
-                          hovertemplate = '%{x} F CFA<br>%{y} listings<extra></extra>')
+        # the bins are computed here, so only 40 bars are sent to the browser
+        counts, edges = np.histogram(p, bins = 40)
+        d = pd.DataFrame({'price': (edges[:-1] + edges[1:]) / 2, 'listings': counts})
+        d['hover'] = [f'{fmt_money(lo)} to {fmt_money(hi)} F CFA<br>{fmt_int(n)} listings'
+                      for lo, hi, n in zip(edges[:-1], edges[1:], counts)]
+        fig = vbar(d, 'price', 'listings', 'hover')
+        fig.update_traces(hovertemplate = '%{customdata[0]}<extra></extra>')
+        fig.update_layout(bargap = 0.15)
         show(style(fig, height = 420, y_title = 'Listings'))
     with c2.container(key = 'card_features'):
         if source == 'Dakar-Auto':
@@ -628,27 +682,7 @@ def dashboard_page():
             d = data['region'].dropna().value_counts().head(6)
             bar_list([(k, f'{v / len(data):.0%}', v / len(data)) for k, v in d.items()])
 
-    # table
-    with st.container(key = 'card_table'):
-        t1, t2 = st.columns([3, 1], vertical_alignment = 'center')
-        with t1:
-            card_header('Listings', f'{fmt_int(len(data))} rows after the filters. '
-                                    'Select a row to see the details of the car.')
-        with t2:
-            st.download_button('Download (CSV)', to_csv(data), f'{TABLES[source]}_filtered.csv', 'text/csv',
-                               icon = ':material/download:', width = 'stretch')
-        config = {
-            'price': st.column_config.NumberColumn('price (F CFA)', format = 'localized'),
-            'mileage': st.column_config.NumberColumn('mileage (km)', format = 'localized'),
-            'year': st.column_config.NumberColumn('year', format = '%d'),
-        }
-        if 'image_url' in data.columns:
-            config['image_url'] = st.column_config.ImageColumn('photo')
-        event = st.dataframe(data, width = 'stretch', hide_index = True, column_config = config, height = 420,
-                             on_select = 'rerun', selection_mode = 'single-row', key = 'data_table')
-        rows = event.selection.rows if event is not None else []
-        if rows:
-            car_details(data.iloc[rows[0]])
+    listings_table(data, source)
 
 
 # ---------------------------------------------------------------
@@ -662,13 +696,13 @@ def raw_page():
             if not os.path.exists(path):
                 st.warning(f'File not found: {path}')
                 continue
-            df_raw = pd.read_csv(path)
+            df_raw = get_raw(path)
             c1, c2, c3 = st.columns([1, 1, 2])
             kpi(c1, 'Rows', fmt_int(df_raw.shape[0]), icon = ':material/table_rows:')
             kpi(c2, 'Columns', fmt_int(df_raw.shape[1]), icon = ':material/view_column:')
             with c3:
                 st.write('')
-                st.download_button(f'Download {os.path.basename(path)}', to_csv(df_raw),
+                st.download_button(f'Download {os.path.basename(path)}', get_file_bytes(path),
                                    os.path.basename(path), 'text/csv', key = source,
                                    type = 'primary', icon = ':material/download:')
             st.write('')
