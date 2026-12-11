@@ -24,67 +24,102 @@ SITES = {
 }
 MAX_PAGES = {'Dakar-Auto': 2780, 'Gaaraas': 100}
 
-BLUE = '#257de0'
-INK = '#191919'
-MUTED = '#666666'
-GRID = '#ececec'
+GREEN = '#3dbb4b'
+DARK = '#0e1310'
+INK = '#111613'
+MUTED = '#8a918c'
+GRID = '#eef0ef'
 
 st.set_page_config(page_title = 'Car Listings Senegal', page_icon = 'assets/icon.svg', layout = 'wide')
 st.logo('assets/logo.svg', icon_image = 'assets/icon.svg', size = 'large')
 
-BG = '#f3f4f8'
-SOFT = '#eef4fc'
-LIGHT_BLUE = '#a9c9f2'
-SHADOW = '0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 18px rgba(16, 24, 40, 0.06)'
+BG = '#f3f5f4'
+SOFT = '#e6f4e8'
+LIGHT_GREEN = '#b8e2be'
+PALE_GREEN = '#dcefe0'
+GREY_BAR = '#d9dcda'
+SHADOW = '0 1px 2px rgba(14, 19, 16, 0.04), 0 4px 14px rgba(14, 19, 16, 0.05)'
 
 st.markdown(f"""
 <style>
 .stApp {{background: {BG};}}
 [data-testid="stHeader"] {{background: transparent;}}
 .block-container {{padding-top: 2rem; padding-bottom: 3rem; max-width: 1280px;}}
-h1 {{font-weight: 700; letter-spacing: -0.6px; margin-bottom: 0; padding-bottom: 0.2rem !important;}}
-.subtitle {{color: {MUTED}; font-size: 0.98rem; margin-top: 2px; margin-bottom: 0.4rem;}}
-[data-testid="stSidebar"] {{background: #ffffff;}}
-[data-testid="stSidebarHeader"] {{padding-top: 1.4rem;}}
+h1 {{font-weight: 700; letter-spacing: -0.8px; margin-bottom: 0; padding-bottom: 0.2rem !important; color: {INK};}}
+h2, h3 {{color: {INK}; letter-spacing: -0.4px;}}
+.subtitle {{color: {MUTED}; font-size: 0.95rem; margin-top: 2px; margin-bottom: 0.4rem;}}
 
-/* cards: every container with a key that starts with card_ */
-[class*="st-key-card"] {{background: #ffffff; border-radius: 18px; padding: 20px 22px 14px 22px;
-                         box-shadow: {SHADOW};}}
-.card-title {{font-weight: 700; font-size: 1.05rem; color: {INK}; margin: 0;}}
-.card-sub {{color: {MUTED}; font-size: 0.85rem; margin: 2px 0 6px 0;}}
+/* dark sidebar */
+[data-testid="stSidebar"] {{background: {DARK};}}
+[data-testid="stSidebarHeader"] {{padding-top: 1.4rem;}}
+[data-testid="stSidebarNav"] a {{border-radius: 12px; padding: 6px 10px;}}
+[data-testid="stSidebarNav"] a[aria-current="page"] {{background: #1f2722;}}
+[data-testid="stSidebarNav"] a:hover {{background: #19201b;}}
+[data-testid="stNavSectionHeader"] {{color: #6f7872 !important; text-transform: uppercase; font-size: 0.72rem;
+                                     letter-spacing: 0.6px;}}
+[data-testid="stSidebar"] hr {{border-color: #1f2722;}}
+
+/* white cards: every container with a key that starts with card_ */
+[class*="st-key-card"] {{background: #ffffff; border: 1px solid #e9ecea; border-radius: 18px;
+                         padding: 20px 22px 14px 22px; box-shadow: {SHADOW};}}
+/* light green card */
+[class*="st-key-greencard"] {{background: {PALE_GREEN}; border-radius: 18px; padding: 20px 22px 14px 22px;}}
+/* dark card */
+[class*="st-key-darkcard"] {{background: {DARK}; border-radius: 18px; padding: 20px 22px 14px 22px;}}
+[class*="st-key-darkcard"] .card-title {{color: #ffffff;}}
+[class*="st-key-darkcard"] .card-sub, [class*="st-key-darkcard"] .bar-top span:last-child {{color: #9aa39d;}}
+[class*="st-key-darkcard"] .bar-top {{color: #ffffff;}}
+[class*="st-key-darkcard"] .bar-bg {{background: #1f2722;}}
+.card-title {{font-weight: 600; font-size: 1.08rem; color: {INK}; margin: 0;}}
+.card-sub {{color: {MUTED}; font-size: 0.84rem; margin: 2px 0 6px 0;}}
 
 /* KPI cards (st.metric) */
-[data-testid="stMetric"] {{background: #ffffff; border-radius: 18px; padding: 18px 20px; box-shadow: {SHADOW};
-                           border: none !important;}}
-[data-testid="stMetricLabel"] p {{font-size: 0.9rem; color: {MUTED};}}
-[data-testid="stMetricIcon"] {{background: {SOFT}; color: {BLUE} !important; border-radius: 10px; padding: 7px;
+[data-testid="stMetric"] {{background: #ffffff; border: 1px solid #e9ecea !important; border-radius: 18px;
+                           padding: 18px 20px; box-shadow: {SHADOW};}}
+[data-testid="stMetricLabel"] p {{font-size: 0.86rem; color: {MUTED};}}
+[data-testid="stMetricValue"] {{color: {INK};}}
+[data-testid="stMetricIcon"] {{background: {SOFT}; color: {GREEN} !important; border-radius: 10px; padding: 7px;
                                font-size: 20px !important; margin-right: 6px;}}
-[data-testid="stMetricDelta"] {{border-radius: 999px; padding: 1px 9px; background: #f1f3f6;}}
+[data-testid="stMetricDelta"] {{border-radius: 999px; padding: 1px 9px; background: #f1f3f2;}}
+[data-testid="stMetric"] svg.marks {{background-color: transparent !important;}}
+[data-testid="stMetric"] .mark-rect path {{fill: {GREEN} !important;}}
+[data-testid="stMetric"] .mark-line path {{stroke: {GREEN} !important;}}
+[data-testid="stMetric"] .mark-area path {{fill: rgba(61, 187, 75, 0.18) !important;}}
 
-/* hero KPI card (blue) */
-[class*="st-key-hero"] [data-testid="stMetric"] {{background: {BLUE};}}
+/* hero KPI card (black, like the first card of the model) */
+[class*="st-key-hero"] [data-testid="stMetric"] {{background: {DARK}; border: none !important;
+                                                  box-shadow: 0 10px 24px rgba(14, 19, 16, 0.25);}}
 [class*="st-key-hero"] [data-testid="stMetric"] p,
 [class*="st-key-hero"] [data-testid="stMetricValue"] {{color: #ffffff !important;}}
-[class*="st-key-hero"] [data-testid="stMetricIcon"] {{background: rgba(255,255,255,0.18); color: #ffffff !important;}}
-[class*="st-key-hero"] [data-testid="stMetricDelta"] {{background: rgba(255,255,255,0.18);}}
-[class*="st-key-hero"] [data-testid="stMetricDelta"] p {{color: #ffffff !important;}}
+[class*="st-key-hero"] [data-testid="stMetricLabel"] p {{color: #b9c1bb !important;}}
+[class*="st-key-hero"] [data-testid="stMetricIcon"] {{background: #1f2722; color: {GREEN} !important;}}
+[class*="st-key-hero"] [data-testid="stMetricDelta"] {{background: #1f2722;}}
+[class*="st-key-hero"] [data-testid="stMetricDelta"] p {{color: {GREEN} !important;}}
+
+/* black primary buttons */
+[data-testid="stBaseButton-primary"], [data-testid="stBaseLinkButton-primary"] {{background: {DARK};
+    border-color: {DARK}; color: #ffffff !important;}}
+[data-testid="stBaseButton-primary"]:hover, [data-testid="stBaseLinkButton-primary"]:hover {{background: #1f2722;
+    border-color: #1f2722; color: #ffffff !important;}}
 
 /* home cards and lists */
-.card {{background: #ffffff; border-radius: 18px; padding: 20px 22px; box-shadow: {SHADOW}; height: 100%;}}
-.card h4 {{margin: 0 0 6px 0; font-size: 1.05rem;}}
+.card {{background: #ffffff; border: 1px solid #e9ecea; border-radius: 18px; padding: 20px 22px;
+        box-shadow: {SHADOW}; height: 100%;}}
+.card h4 {{margin: 0 0 6px 0; font-size: 1.05rem; color: {INK};}}
 .card p {{color: {MUTED}; margin: 0; font-size: 0.93rem;}}
-.tag {{display: inline-block; background: {SOFT}; color: {BLUE}; border-radius: 999px; padding: 2px 10px;
+.tag {{display: inline-block; background: #fdf1df; color: #b7791f; border-radius: 8px; padding: 2px 10px;
        font-size: 0.78rem; margin: 8px 6px 0 0;}}
 .bar-row {{margin: 10px 0 12px 0;}}
 .bar-top {{display: flex; justify-content: space-between; font-size: 0.9rem; color: {INK}; margin-bottom: 5px;}}
 .bar-top span:last-child {{color: {MUTED};}}
-.bar-bg {{background: {SOFT}; border-radius: 999px; height: 8px; width: 100%;}}
-.bar-fill {{background: {BLUE}; border-radius: 999px; height: 8px;}}
-.profile {{display: flex; align-items: center; gap: 10px; background: {BG}; border-radius: 14px; padding: 10px 12px;}}
-.avatar {{background: {BLUE}; color: #fff; border-radius: 10px; width: 36px; height: 36px; display: flex;
+.bar-bg {{background: #e9ecea; border-radius: 999px; height: 8px; width: 100%;}}
+.bar-fill {{background: {GREEN}; border-radius: 999px; height: 8px;}}
+.profile {{display: flex; align-items: center; gap: 10px; background: #19201b; border-radius: 14px;
+           padding: 10px 12px;}}
+.avatar {{background: {GREEN}; color: {DARK}; border-radius: 50%; width: 36px; height: 36px; display: flex;
           align-items: center; justify-content: center; font-weight: 700;}}
-.profile b {{font-size: 0.9rem; color: {INK};}}
-.profile span {{font-size: 0.78rem; color: {MUTED};}}
+.profile b {{font-size: 0.9rem; color: #ffffff;}}
+.profile span {{font-size: 0.78rem; color: #8a918c;}}
 </style>
 """, unsafe_allow_html = True)
 
@@ -149,7 +184,7 @@ def style(fig, height = 340, x_title = None, y_title = None):
     fig.update_layout(
         height = height, margin = dict(l = 0, r = 10, t = 6, b = 0),
         plot_bgcolor = 'white', paper_bgcolor = 'white', barcornerradius = 6,
-        font = dict(color = INK, size = 13), hoverlabel = dict(bgcolor = 'white', font_size = 13),
+        font = dict(color = INK, size = 13), hoverlabel = dict(bgcolor = DARK, font_size = 13, font_color = 'white', bordercolor = DARK),
         xaxis_title = x_title, yaxis_title = y_title, bargap = 0.35, showlegend = False,
     )
     fig.update_xaxes(gridcolor = GRID, zeroline = False, showline = False, tickfont = dict(color = MUTED),
@@ -165,7 +200,7 @@ def show(fig, **kwargs):
 
 def hbar(d, label, value, hover_value):
     fig = px.bar(d, x = value, y = label, orientation = 'h', custom_data = [hover_value])
-    fig.update_traces(marker_color = BLUE, marker_line_width = 0,
+    fig.update_traces(marker_color = GREEN, marker_line_width = 0,
                       hovertemplate = '<b>%{y}</b><br>%{customdata[0]}<extra></extra>')
     fig.update_yaxes(categoryorder = 'total ascending', title = None)
     return fig
@@ -173,7 +208,7 @@ def hbar(d, label, value, hover_value):
 
 def vbar(d, label, value, hover_value):
     fig = px.bar(d, x = label, y = value, custom_data = [hover_value])
-    fig.update_traces(marker_color = BLUE, marker_line_width = 0,
+    fig.update_traces(marker_color = GREEN, marker_line_width = 0,
                       hovertemplate = '<b>%{x}</b><br>%{customdata[0]}<extra></extra>')
     return fig
 
@@ -489,7 +524,8 @@ def dashboard_page():
     with k1.container(key = 'hero_listings'):
         st.metric('Listings', fmt_int(len(data)), f'{len(data) / len(df):.0%} of the data' if filtered else
                   f'{fmt_int(data["brand"].nunique())} brands', delta_color = 'off', delta_arrow = 'off',
-                  border = True, icon = ':material/directions_car:', height = 200)
+                  border = True, icon = ':material/directions_car:', height = 200,
+                  chart_data = by_year(data, 'price', 'count'), chart_type = 'bar')
     k2.metric('Median price', fmt_money(data['price'].median()),
               (delta(data['price'].median(), base['price'].median(), ' F CFA') or 'F CFA') if filtered else 'F CFA',
               delta_color = 'normal' if filtered else 'off', delta_arrow = 'auto' if filtered else 'off',
@@ -503,26 +539,35 @@ def dashboard_page():
               chart_data = by_year(data, 'mileage', 'median'),
               help = 'The small chart shows the median mileage by year of the car.')
     k4.metric('Median year', f"{data['year'].median():.0f}" if data['year'].notna().any() else '-',
-              border = True, icon = ':material/calendar_month:', height = 200,
-              chart_data = by_year(data, 'price', 'count'), chart_type = 'bar',
-              help = 'The small chart shows the number of listings by year of the car.')
+              f"from {data['year'].min():.0f} to {data['year'].max():.0f}" if data['year'].notna().any() else None,
+              delta_color = 'off', delta_arrow = 'off', border = True, icon = ':material/calendar_month:', height = 200)
 
     # row: listings by year + gearbox share
     c1, c2 = st.columns([2, 1])
     with c1.container(key = 'card_years'):
-        card_header('Listings by year of the car', 'How old are the cars for sale')
+        card_header('Listings by year of the car', 'Cars from before 2000 in grey, the most listed year in black')
         d = data['year'].dropna().astype(int).value_counts().sort_index().reset_index()
         d.columns = ['year', 'listings']
         d['hover'] = d['listings'].apply(lambda v: f'{fmt_int(v)} listings')
-        show(style(vbar(d, 'year', 'listings', 'hover'), height = 360, y_title = 'Listings'))
-    with c2.container(key = 'card_gearbox'):
+        peak = d.loc[d['listings'].idxmax()]
+        colors = [DARK if y == peak['year'] else (GREY_BAR if y < 2000 else GREEN) for y in d['year']]
+        fig = vbar(d, 'year', 'listings', 'hover')
+        fig.update_traces(marker_color = colors)
+        fig.add_hline(y = peak['listings'], line_dash = 'dot', line_color = '#9aa39d', line_width = 1)
+        fig.add_annotation(x = peak['year'], y = peak['listings'], text = f"{int(peak['year'])} · {fmt_int(peak['listings'])}",
+                           showarrow = False, yshift = 14, bgcolor = DARK, bordercolor = GREEN, borderwidth = 1,
+                           borderpad = 4, font = dict(color = 'white', size = 12))
+        show(style(fig, height = 360, y_title = 'Listings'))
+    with c2.container(key = 'greencard_gearbox'):
         card_header('Gearbox', 'Share of the listings')
         d = count_table(data, gearbox_col)
         fig = px.pie(d, names = gearbox_col, values = 'listings', hole = 0.72,
-                     color_discrete_sequence = [BLUE, LIGHT_BLUE, '#d6e5f8'])
-        fig.update_traces(textinfo = 'none', sort = False, marker_line_color = 'white', marker_line_width = 3,
+                     color_discrete_sequence = [GREEN, DARK, LIGHT_GREEN])
+        fig.update_traces(textinfo = 'none', sort = False, marker_line_color = PALE_GREEN, marker_line_width = 3,
                           hovertemplate = '<b>%{label}</b><br>%{value:,} listings (%{percent})<extra></extra>')
         fig.update_layout(height = 230, margin = dict(l = 0, r = 0, t = 0, b = 0), showlegend = False,
+                          paper_bgcolor = 'rgba(0,0,0,0)', plot_bgcolor = 'rgba(0,0,0,0)',
+                          hoverlabel = dict(bgcolor = DARK, font_color = 'white', bordercolor = DARK),
                           annotations = [dict(text = 'Total', font = dict(size = 12, color = MUTED), showarrow = False,
                                               x = 0.5, y = 0.6),
                                          dict(text = f'<b>{fmt_int(d["listings"].sum())}</b>',
@@ -539,7 +584,7 @@ def dashboard_page():
         d = count_table(data, 'brand', 10)
         show(style(hbar(d, 'brand', 'listings', 'hover'), height = 360, x_title = 'Listings'),
              key = 'brand_chart', on_select = select_brand, selection_mode = 'points')
-    with c2.container(key = 'card_models'):
+    with c2.container(key = 'darkcard_models'):
         card_header('Top models', 'Most listed models')
         d = (data.assign(car = data['brand'] + ' ' + data['model'].astype(str))['car']
              .value_counts().head(8))
@@ -557,7 +602,7 @@ def dashboard_page():
         card_header('Median price by year of the car (F CFA)', 'Recent cars are more expensive')
         d = data.dropna(subset = ['year', 'price']).groupby('year')['price'].median().reset_index()
         fig = px.area(d, x = 'year', y = 'price')
-        fig.update_traces(line_color = BLUE, line_width = 2, fillcolor = 'rgba(37,125,224,0.12)',
+        fig.update_traces(line_color = GREEN, line_width = 2, fillcolor = 'rgba(61,187,75,0.14)',
                           hovertemplate = '<b>%{x}</b><br>%{y:,.0f} F CFA<extra></extra>')
         show(style(fig, height = 330, y_title = 'Median price (F CFA)'))
 
@@ -568,7 +613,7 @@ def dashboard_page():
         p = data['price'].dropna()
         p = p[p <= p.quantile(0.98)]
         fig = px.histogram(p, x = 'price', nbins = 40)
-        fig.update_traces(marker_color = BLUE, marker_line_color = 'white', marker_line_width = 1,
+        fig.update_traces(marker_color = GREEN, marker_line_color = 'white', marker_line_width = 1,
                           hovertemplate = '%{x} F CFA<br>%{y} listings<extra></extra>')
         show(style(fig, height = 420, y_title = 'Listings'))
     with c2.container(key = 'card_features'):
