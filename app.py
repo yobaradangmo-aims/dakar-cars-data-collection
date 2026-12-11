@@ -370,7 +370,7 @@ def guide_page():
         '1. Choose the source at the top of the page. The choice is kept in the address of the page, '
         'so you can share a link to the Gaaraas view.\n'
         '2. Filter by **brand** (leave empty for all brands) and by **year** of the car.\n'
-        '3. **Hide outliers** removes the prices outside 100 000 to 200 000 000 F CFA and the mileages '
+        '3. By default the dashboard shows **all the cleaned data**. **Hide outliers** removes the prices outside 100 000 to 200 000 000 F CFA and the mileages '
         'under 100 km. These values are typing errors of the sellers.\n'
         '4. The cards give the number of listings, the number of brands and the median price, mileage and year. '
         'The small chart in a card shows the value by year of the car. When a filter is used, the card also shows '
@@ -614,7 +614,7 @@ def dashboard_page():
             year_range = st.slider('Year of the car', year_min, year_max, (year_min, year_max), width = 300)
         else:
             year_range = (year_min, year_max)
-        exclude = st.toggle('Hide outliers', value = True,
+        exclude = st.toggle('Hide outliers', value = False,
                             help = 'Price outside 100 000 to 200 000 000 F CFA, mileage under 100 km')
 
     base, data = get_filtered(TABLES[source], tuple(chosen_brands), year_range[0], year_range[1], exclude)
@@ -626,19 +626,21 @@ def dashboard_page():
     # KPI cards
     k1 = k2 = k3 = k4 = st.grid(4, min_column_width = 155, gap = 'medium')
     with k1.container(key = 'hero_listings'):
-        st.metric('Listings', fmt_int(len(data)), f'{len(data) / len(df):.0%} of the data' if filtered else
-                  f'{fmt_int(data["brand"].nunique())} brands', delta_color = 'off', delta_arrow = 'off',
+        st.metric('Listings', fmt_int(len(data)),
+                  f'{len(data) / len(df):.0%} of the {fmt_int(len(df))} cleaned rows' if len(data) < len(df)
+                  else 'all the cleaned data', delta_color = 'off', delta_arrow = 'off',
                   border = True, icon = ':material/directions_car:', height = 200,
-                  chart_data = by_year(data, 'price', 'count'), chart_type = 'bar')
-    k2.metric('Median price', fmt_money(data['price'].median()),
-              (delta(data['price'].median(), base['price'].median(), ' F CFA') or 'F CFA') if filtered else 'F CFA',
-              delta_color = 'normal' if filtered else 'off', delta_arrow = 'auto' if filtered else 'off',
+                  chart_data = by_year(data, 'price', 'count'), chart_type = 'bar',
+                  help = 'Number of cleaned listings that match the filters.')
+    d_price = delta(data['price'].median(), base['price'].median(), ' F CFA') if filtered else None
+    k2.metric('Median price', fmt_money(data['price'].median()), d_price or 'F CFA',
+              delta_color = 'normal' if d_price else 'off', delta_arrow = 'auto' if d_price else 'off',
               border = True, icon = ':material/payments:', height = 200,
               chart_data = by_year(data, 'price', 'median'), chart_type = 'area',
               help = 'The small chart shows the median price by year of the car.')
-    k3.metric('Median mileage', fmt_int(data['mileage'].median()),
-              (delta(data['mileage'].median(), base['mileage'].median(), ' km') or 'km') if filtered else 'km',
-              delta_color = 'inverse' if filtered else 'off', delta_arrow = 'auto' if filtered else 'off',
+    d_km = delta(data['mileage'].median(), base['mileage'].median(), ' km') if filtered else None
+    k3.metric('Median mileage', fmt_int(data['mileage'].median()), d_km or 'km',
+              delta_color = 'inverse' if d_km else 'off', delta_arrow = 'auto' if d_km else 'off',
               border = True, icon = ':material/speed:', height = 200,
               chart_data = by_year(data, 'mileage', 'median'),
               help = 'The small chart shows the median mileage by year of the car.')
