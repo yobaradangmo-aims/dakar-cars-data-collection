@@ -29,23 +29,62 @@ INK = '#191919'
 MUTED = '#666666'
 GRID = '#ececec'
 
-st.set_page_config(page_title = 'Car Listings Senegal', page_icon = ':material/directions_car:', layout = 'wide')
+st.set_page_config(page_title = 'Car Listings Senegal', page_icon = 'assets/icon.svg', layout = 'wide')
+st.logo('assets/logo.svg', icon_image = 'assets/icon.svg', size = 'large')
+
+BG = '#f3f4f8'
+SOFT = '#eef4fc'
+LIGHT_BLUE = '#a9c9f2'
+SHADOW = '0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 18px rgba(16, 24, 40, 0.06)'
 
 st.markdown(f"""
 <style>
-.block-container {{padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1250px;}}
-h1 {{font-weight: 700; letter-spacing: -0.5px;}}
-.subtitle {{color: {MUTED}; font-size: 1.05rem; margin-top: -0.6rem; margin-bottom: 1.4rem;}}
-.kpi {{border: 1px solid #e6e6e6; border-radius: 12px; padding: 14px 18px; background: #ffffff; height: 100%;}}
-.kpi-label {{color: {MUTED}; font-size: 0.85rem; margin-bottom: 4px;}}
-.kpi-value {{color: {INK}; font-size: 1.6rem; font-weight: 700; line-height: 1.2;}}
-.kpi-note {{color: {MUTED}; font-size: 0.78rem; margin-top: 2px;}}
-.card {{border: 1px solid #e6e6e6; border-radius: 12px; padding: 18px 20px; background: #ffffff; height: 100%;}}
+.stApp {{background: {BG};}}
+[data-testid="stHeader"] {{background: transparent;}}
+.block-container {{padding-top: 2rem; padding-bottom: 3rem; max-width: 1280px;}}
+h1 {{font-weight: 700; letter-spacing: -0.6px; margin-bottom: 0; padding-bottom: 0.2rem !important;}}
+.subtitle {{color: {MUTED}; font-size: 0.98rem; margin-top: 2px; margin-bottom: 0.4rem;}}
+[data-testid="stSidebar"] {{background: #ffffff;}}
+[data-testid="stSidebarHeader"] {{padding-top: 1.4rem;}}
+
+/* cards: every container with a key that starts with card_ */
+[class*="st-key-card"] {{background: #ffffff; border-radius: 18px; padding: 20px 22px 14px 22px;
+                         box-shadow: {SHADOW};}}
+.card-title {{font-weight: 700; font-size: 1.05rem; color: {INK}; margin: 0;}}
+.card-sub {{color: {MUTED}; font-size: 0.85rem; margin: 2px 0 6px 0;}}
+
+/* KPI cards (st.metric) */
+[data-testid="stMetric"] {{background: #ffffff; border-radius: 18px; padding: 18px 20px; box-shadow: {SHADOW};
+                           border: none !important;}}
+[data-testid="stMetricLabel"] p {{font-size: 0.9rem; color: {MUTED};}}
+[data-testid="stMetricIcon"] {{background: {SOFT}; color: {BLUE} !important; border-radius: 10px; padding: 7px;
+                               font-size: 20px !important; margin-right: 6px;}}
+[data-testid="stMetricDelta"] {{border-radius: 999px; padding: 1px 9px; background: #f1f3f6;}}
+
+/* hero KPI card (blue) */
+[class*="st-key-hero"] [data-testid="stMetric"] {{background: {BLUE};}}
+[class*="st-key-hero"] [data-testid="stMetric"] p,
+[class*="st-key-hero"] [data-testid="stMetricValue"] {{color: #ffffff !important;}}
+[class*="st-key-hero"] [data-testid="stMetricIcon"] {{background: rgba(255,255,255,0.18); color: #ffffff !important;}}
+[class*="st-key-hero"] [data-testid="stMetricDelta"] {{background: rgba(255,255,255,0.18);}}
+[class*="st-key-hero"] [data-testid="stMetricDelta"] p {{color: #ffffff !important;}}
+
+/* home cards and lists */
+.card {{background: #ffffff; border-radius: 18px; padding: 20px 22px; box-shadow: {SHADOW}; height: 100%;}}
 .card h4 {{margin: 0 0 6px 0; font-size: 1.05rem;}}
 .card p {{color: {MUTED}; margin: 0; font-size: 0.93rem;}}
-.tag {{display: inline-block; background: #eef4fc; color: {BLUE}; border-radius: 6px; padding: 2px 8px;
-       font-size: 0.78rem; margin: 6px 6px 0 0;}}
-[data-testid="stSidebar"] {{background: #f7f8fa;}}
+.tag {{display: inline-block; background: {SOFT}; color: {BLUE}; border-radius: 999px; padding: 2px 10px;
+       font-size: 0.78rem; margin: 8px 6px 0 0;}}
+.bar-row {{margin: 10px 0 12px 0;}}
+.bar-top {{display: flex; justify-content: space-between; font-size: 0.9rem; color: {INK}; margin-bottom: 5px;}}
+.bar-top span:last-child {{color: {MUTED};}}
+.bar-bg {{background: {SOFT}; border-radius: 999px; height: 8px; width: 100%;}}
+.bar-fill {{background: {BLUE}; border-radius: 999px; height: 8px;}}
+.profile {{display: flex; align-items: center; gap: 10px; background: {BG}; border-radius: 14px; padding: 10px 12px;}}
+.avatar {{background: {BLUE}; color: #fff; border-radius: 10px; width: 36px; height: 36px; display: flex;
+          align-items: center; justify-content: center; font-weight: 700;}}
+.profile b {{font-size: 0.9rem; color: {INK};}}
+.profile span {{font-size: 0.78rem; color: {MUTED};}}
 </style>
 """, unsafe_allow_html = True)
 
@@ -81,12 +120,14 @@ def header(title, subtitle):
     st.markdown(f'<div class="subtitle">{subtitle}</div>', unsafe_allow_html = True)
 
 
-def kpi(col, label, value, note = ''):
-    col.markdown(
-        f'<div class="kpi"><div class="kpi-label">{label}</div>'
-        f'<div class="kpi-value">{value}</div><div class="kpi-note">{note or "&nbsp;"}</div></div>',
-        unsafe_allow_html = True,
-    )
+def card_header(title, subtitle = ''):
+    sub = f'<p class="card-sub">{subtitle}</p>' if subtitle else ''
+    st.markdown(f'<p class="card-title">{title}</p>{sub}', unsafe_allow_html = True)
+
+
+def kpi(col, label, value, note = '', icon = None, hero = False):
+    box = col.container(key = 'hero_' + ''.join(ch for ch in label if ch.isalnum()) if hero else None)
+    box.metric(label, value, note or None, delta_color = 'off', delta_arrow = 'off', border = True, icon = icon)
 
 
 def card(col, title, text, tags = ()):
@@ -94,20 +135,32 @@ def card(col, title, text, tags = ()):
     col.markdown(f'<div class="card"><h4>{title}</h4><p>{text}</p>{tags_html}</div>', unsafe_allow_html = True)
 
 
-def style(fig, height = 360, x_title = None, y_title = None):
+def bar_list(items):
+    # items: list of (label, value text, share between 0 and 1)
+    html = ''
+    for label, value, share in items:
+        html += (f'<div class="bar-row"><div class="bar-top"><span>{label}</span><span>{value}</span></div>'
+                 f'<div class="bar-bg"><div class="bar-fill" style="width: {max(share, 0.01) * 100:.1f}%"></div>'
+                 f'</div></div>')
+    st.markdown(html, unsafe_allow_html = True)
+
+
+def style(fig, height = 340, x_title = None, y_title = None):
     fig.update_layout(
-        height = height, margin = dict(l = 10, r = 20, t = 10, b = 10),
-        plot_bgcolor = 'white', paper_bgcolor = 'white',
+        height = height, margin = dict(l = 0, r = 10, t = 6, b = 0),
+        plot_bgcolor = 'white', paper_bgcolor = 'white', barcornerradius = 6,
         font = dict(color = INK, size = 13), hoverlabel = dict(bgcolor = 'white', font_size = 13),
-        xaxis_title = x_title, yaxis_title = y_title, bargap = 0.4, showlegend = False,
+        xaxis_title = x_title, yaxis_title = y_title, bargap = 0.35, showlegend = False,
     )
-    fig.update_xaxes(gridcolor = GRID, zeroline = False, linecolor = '#d0d0d0', tickfont = dict(color = MUTED))
-    fig.update_yaxes(gridcolor = GRID, zeroline = False, linecolor = '#d0d0d0', tickfont = dict(color = MUTED))
+    fig.update_xaxes(gridcolor = GRID, zeroline = False, showline = False, tickfont = dict(color = MUTED),
+                     title_font = dict(color = MUTED, size = 12))
+    fig.update_yaxes(gridcolor = GRID, zeroline = False, showline = False, tickfont = dict(color = MUTED),
+                     title_font = dict(color = MUTED, size = 12))
     return fig
 
 
-def show(fig):
-    st.plotly_chart(fig, width = 'stretch', config = {'displayModeBar': False})
+def show(fig, **kwargs):
+    st.plotly_chart(fig, width = 'stretch', config = {'displayModeBar': False}, **kwargs)
 
 
 def hbar(d, label, value, hover_value):
@@ -139,18 +192,17 @@ def count_table(data, column, top = None):
 # HOME
 # ---------------------------------------------------------------
 def home_page():
-    header('Car listings in Senegal',
-           'Collect, store and explore the cars for sale on Dakar-Auto and Gaaraas.')
-
+    header('Car listings in Senegal', 'Collect, store and explore the cars for sale on Dakar-Auto and Gaaraas.')
+    st.write('')
     da = get_table(TABLES['Dakar-Auto'])
     ga = get_table(TABLES['Gaaraas'])
+    brands = pd.concat([da.get('brand', pd.Series(dtype = str)), ga.get('brand', pd.Series(dtype = str))])
     c1, c2, c3, c4 = st.columns(4)
-    kpi(c1, 'Dakar-Auto listings', fmt_int(len(da)), 'cleaned, in the database')
-    kpi(c2, 'Gaaraas listings', fmt_int(len(ga)), 'cleaned, in the database')
-    kpi(c3, 'Brands', fmt_int(pd.concat([da.get('brand', pd.Series(dtype = str)),
-                                         ga.get('brand', pd.Series(dtype = str))]).nunique()),
-        'both sources')
-    kpi(c4, 'Median price (Dakar-Auto)', fmt_money(da['price'].median()) if len(da) else '-', 'F CFA')
+    kpi(c1, 'Dakar-Auto listings', fmt_int(len(da)), 'cleaned data', ':material/directions_car:', hero = True)
+    kpi(c2, 'Gaaraas listings', fmt_int(len(ga)), 'cleaned data', ':material/garage:')
+    kpi(c3, 'Brands', fmt_int(brands.nunique()), 'both sources', ':material/sell:')
+    kpi(c4, 'Median price', fmt_money(da['price'].median()) if len(da) else '-', 'F CFA, Dakar-Auto',
+        ':material/payments:')
 
     st.write('')
     st.subheader('What you can do')
@@ -206,15 +258,22 @@ def guide_page():
             'from one full scraping done in a notebook.', icon = ':material/schedule:')
 
     st.subheader('3. Dashboard')
+    st.write('The dashboard shows the cleaned data of the full scraping (notebook), stored in the tables '
+             '`dakar_auto` and `gaaraas` of the database.')
     st.markdown(
-        '1. Choose the source at the top of the page.\n'
+        '1. Choose the source at the top of the page. The choice is kept in the address of the page, '
+        'so you can share a link to the Gaaraas view.\n'
         '2. Filter by **brand** (leave empty for all brands) and by **year** of the car.\n'
         '3. **Hide outliers** removes the prices outside 100 000 to 200 000 000 F CFA and the mileages '
         'under 100 km. These values are typing errors of the sellers.\n'
-        '4. The cards at the top give the number of listings and the median price, mileage and year.\n'
+        '4. The cards give the number of listings, the number of brands and the median price, mileage and year. '
+        'The small chart in a card shows the value by year of the car. When a filter is used, the card also shows '
+        'the difference with all the data.\n'
         '5. The tabs show the charts by brand, by price and year, and by vehicle features. '
-        'Move the mouse on a bar or a point to see its value.\n'
-        '6. The **Data** tab shows the filtered table and a button to download it.'
+        'Move the mouse on a bar or a point to see its value. In the Brands tab, **click on a bar** to filter the '
+        'whole dashboard by this brand.\n'
+        '6. The **Data** tab shows the filtered table. **Select a row** to open the details of the car with its '
+        'photo, and use **Download (CSV)** to get the filtered data.'
     )
 
     st.subheader('4. Raw data')
@@ -262,7 +321,7 @@ def guide_page():
 def scrape_page():
     header('Scrape data', 'Scrape the real websites live with Selenium. The data is shown as scraped, without cleaning.')
 
-    with st.container(border = True):
+    with st.container(key = 'card_scrape'):
         c1, c2, c3 = st.columns([1.2, 1, 1])
         with c1:
             source = st.segmented_control('Source', ['Dakar-Auto', 'Gaaraas'], default = 'Dakar-Auto',
@@ -309,9 +368,10 @@ def scrape_page():
     st.success(f'Scraped live from {source} on {scraped_at}, pages {int(start_page)} to {last_page}.',
                icon = ':material/check_circle:')
     c1, c2, c3 = st.columns(3)
-    kpi(c1, 'Listings scraped', fmt_int(len(df_raw)), f'{int(nb_pages)} page(s)')
-    kpi(c2, 'Columns', fmt_int(df_raw.shape[1]), 'variables')
-    kpi(c3, 'Time', f'{duration:.0f} s', f'{duration / int(nb_pages):.1f} s per page')
+    kpi(c1, 'Listings scraped', fmt_int(len(df_raw)), f'{int(nb_pages)} page(s)', ':material/directions_car:',
+        hero = True)
+    kpi(c2, 'Columns', fmt_int(df_raw.shape[1]), 'variables', ':material/view_column:')
+    kpi(c3, 'Time', f'{duration:.0f} s', f'{duration / int(nb_pages):.1f} s per page', ':material/timer:')
 
     if save:
         df_save = df_raw.copy()
@@ -321,148 +381,216 @@ def scrape_page():
                    f'({fmt_int(total)} rows scraped live in total).')
 
     st.write('')
-    st.markdown('**Scraped data (not cleaned)**')
+    box = st.container(key = 'card_live_table')
+    with box:
+        card_header('Scraped data', 'As it is on the website, not cleaned')
     config = {'image_url': st.column_config.ImageColumn('photo')} if 'image_url' in df_raw.columns else {}
-    st.dataframe(df_raw, width = 'stretch', hide_index = True, column_config = config)
-    st.download_button('Download the scraped data (CSV)', to_csv(df_raw),
-                       f'{TABLES[source]}_live_raw.csv', 'text/csv', icon = ':material/download:')
+    box.dataframe(df_raw, width = 'stretch', hide_index = True, column_config = config)
+    box.download_button('Download the scraped data (CSV)', to_csv(df_raw),
+                        f'{TABLES[source]}_live_raw.csv', 'text/csv', icon = ':material/download:')
 
 
 # ---------------------------------------------------------------
 # DASHBOARD
 # ---------------------------------------------------------------
-def dashboard_page():
-    header('Dashboard', 'Cleaned data collected with Selenium and stored in the SQL database.')
+def by_year(data, column, how):
+    d = data.dropna(subset = ['year'])
+    d = d[d['year'].between(1990, 2027)]
+    if how == 'count':
+        return d.groupby('year').size().tolist()
+    return d.groupby('year')[column].median().dropna().tolist()
 
-    source = st.segmented_control('Source', ['Dakar-Auto', 'Gaaraas'], default = 'Dakar-Auto',
-                                  required = True, key = 'dash_source')
+
+def delta(value, reference, unit = ''):
+    if pd.isna(value) or pd.isna(reference) or value == reference:
+        return None
+    diff = value - reference
+    sign = '+' if diff > 0 else '-'
+    if abs(diff) >= 1_000_000:
+        return f'{sign}{abs(diff) / 1_000_000:.1f} M{unit} vs all'
+    return f'{sign}{fmt_int(abs(diff))}{unit} vs all'
+
+
+def select_brand():
+    # cross-filtering: a click on a bar of the brand chart filters the whole dashboard
+    try:
+        points = st.session_state['brand_chart'].selection.points
+        brands = [p['y'] for p in points if 'y' in p]
+        if brands:
+            st.session_state['brands'] = brands
+    except Exception:
+        pass
+
+
+@st.dialog('Car details', width = 'medium')
+def car_details(row):
+    if 'image_url' in row and isinstance(row['image_url'], str):
+        st.image(row['image_url'], width = 'stretch')
+    st.subheader(f"{row['brand']} {row['model']}")
+    g = st.grid(2)
+    g.metric('Price', f"{fmt_int(row['price'])} F CFA" if pd.notna(row['price']) else '-', border = True)
+    g.metric('Year', f"{row['year']:.0f}" if pd.notna(row['year']) else '-', border = True)
+    g.metric('Mileage', f"{fmt_int(row['mileage'])} km" if pd.notna(row['mileage']) else '-', border = True)
+    gearbox = row.get('transmission', row.get('gearbox'))
+    g.metric('Gearbox', gearbox if isinstance(gearbox, str) else '-', border = True)
+    others = [c for c in ['condition', 'fuel_type', 'category', 'owner', 'region'] if c in row]
+    st.table(pd.DataFrame({'': [c.replace('_', ' ').capitalize() for c in others],
+                           'value': [row[c] for c in others]}).set_index(''))
+
+
+def dashboard_page():
+    top_left, top_right = st.columns([3, 1.3], vertical_alignment = 'bottom')
+    with top_left:
+        header('Dashboard', f'{datetime.now():%A, %B %d %Y}  ·  cleaned data of the full scraping (Selenium)')
+    with top_right:
+        source = st.segmented_control('Source', ['Dakar-Auto', 'Gaaraas'], default = 'Dakar-Auto',
+                                      required = True, key = 'dash_source', bind = 'query-params',
+                                      label_visibility = 'collapsed')
     df = get_table(TABLES[source])
     if df.empty:
-        st.warning('The database has no data for this source. Use the Scrape data page first.')
+        st.warning('The database has no data for this source.')
         return
     gearbox_col = 'transmission' if source == 'Dakar-Auto' else 'gearbox'
 
-    # filters
-    with st.container(border = True):
-        f1, f2, f3 = st.columns([2, 2, 1.2])
-        with f1:
-            brands = sorted(df['brand'].dropna().unique())
-            chosen_brands = st.multiselect('Brand', brands, placeholder = 'All brands')
-        with f2:
-            years = df['year'].dropna()
-            years = years[years.between(1950, 2027)]
-            year_min, year_max = int(years.min()), int(years.max())
-            if year_min < year_max:
-                year_range = st.slider('Year of the car', year_min, year_max, (year_min, year_max))
-            else:
-                year_range = (year_min, year_max)
-        with f3:
-            st.write('')
-            exclude = st.toggle('Hide outliers', value = True,
-                                help = 'Price outside 100 000 to 200 000 000 F CFA, mileage under 100 km')
+    # reset the brand filter when the source changes
+    brands = sorted(df['brand'].dropna().unique())
+    if st.session_state.get('last_source') != source:
+        st.session_state['brands'] = []
+        st.session_state['last_source'] = source
 
-    data = df.copy()
+    # filters
+    years = df['year'].dropna()
+    years = years[years.between(1950, 2027)]
+    year_min, year_max = int(years.min()), int(years.max())
+    with st.container(key = 'card_filters', horizontal = True, vertical_alignment = 'bottom', gap = 'large'):
+        chosen_brands = st.multiselect('Brand', brands, placeholder = 'All brands', key = 'brands', width = 320)
+        if year_min < year_max:
+            year_range = st.slider('Year of the car', year_min, year_max, (year_min, year_max), width = 300)
+        else:
+            year_range = (year_min, year_max)
+        exclude = st.toggle('Hide outliers', value = True,
+                            help = 'Price outside 100 000 to 200 000 000 F CFA, mileage under 100 km')
+
+    base = df.copy()
+    if exclude:
+        base = base[base['price'].isna() | base['price'].between(100000, 200000000)]
+        base = base[base['mileage'].isna() | (base['mileage'] >= 100)]
+    data = base.copy()
     if chosen_brands:
         data = data[data['brand'].isin(chosen_brands)]
     data = data[data['year'].between(year_range[0], year_range[1]) | data['year'].isna()]
-    if exclude:
-        data = data[data['price'].isna() | data['price'].between(100000, 200000000)]
-        data = data[data['mileage'].isna() | (data['mileage'] >= 100)]
     if data.empty:
         st.warning('No listing matches these filters.')
         return
+    filtered = len(data) != len(base)
 
-    # key numbers
-    k1, k2, k3, k4, k5 = st.columns(5)
-    kpi(k1, 'Listings', fmt_int(len(data)), f'out of {fmt_int(len(df))}')
-    kpi(k2, 'Brands', fmt_int(data['brand'].nunique()))
-    kpi(k3, 'Median price', fmt_money(data['price'].median()), 'F CFA')
-    kpi(k4, 'Median mileage', fmt_int(data['mileage'].median()), 'km')
-    kpi(k5, 'Median year', f"{data['year'].median():.0f}" if data['year'].notna().any() else '-')
-    st.write('')
+    # KPI cards
+    k1, k2, k3, k4 = st.columns(4)
+    with k1.container(key = 'hero_listings'):
+        st.metric('Listings', fmt_int(len(data)), f'{len(data) / len(df):.0%} of the data' if filtered else
+                  f'{fmt_int(data["brand"].nunique())} brands', delta_color = 'off', delta_arrow = 'off',
+                  border = True, icon = ':material/directions_car:', height = 200)
+    k2.metric('Median price', fmt_money(data['price'].median()),
+              (delta(data['price'].median(), base['price'].median(), ' F CFA') or 'F CFA') if filtered else 'F CFA',
+              delta_color = 'normal' if filtered else 'off', delta_arrow = 'auto' if filtered else 'off',
+              border = True, icon = ':material/payments:', height = 200,
+              chart_data = by_year(data, 'price', 'median'), chart_type = 'area',
+              help = 'The small chart shows the median price by year of the car.')
+    k3.metric('Median mileage', fmt_int(data['mileage'].median()),
+              (delta(data['mileage'].median(), base['mileage'].median(), ' km') or 'km') if filtered else 'km',
+              delta_color = 'inverse' if filtered else 'off', delta_arrow = 'auto' if filtered else 'off',
+              border = True, icon = ':material/speed:', height = 200,
+              chart_data = by_year(data, 'mileage', 'median'),
+              help = 'The small chart shows the median mileage by year of the car.')
+    k4.metric('Median year', f"{data['year'].median():.0f}" if data['year'].notna().any() else '-',
+              border = True, icon = ':material/calendar_month:', height = 200,
+              chart_data = by_year(data, 'price', 'count'), chart_type = 'bar',
+              help = 'The small chart shows the number of listings by year of the car.')
 
-    tab1, tab2, tab3, tab4 = st.tabs(['Brands', 'Prices', 'Vehicle features', 'Data'])
-
-    with tab1:
-        c1, c2 = st.columns(2)
-        with c1:
-            st.markdown('**Top 10 brands by number of listings**')
-            d = count_table(data, 'brand', 10)
-            show(style(hbar(d, 'brand', 'listings', 'hover'), x_title = 'Number of listings'))
-        with c2:
-            st.markdown('**Median price of these 10 brands (F CFA)**')
-            top = data['brand'].value_counts().head(10).index
-            d = data[data['brand'].isin(top)].groupby('brand')['price'].median().dropna().reset_index()
-            d['hover'] = d['price'].apply(lambda v: f'{fmt_int(v)} F CFA')
-            show(style(hbar(d, 'brand', 'price', 'hover'), x_title = 'Median price (F CFA)'))
-        st.markdown('**Top 15 models by number of listings**')
-        d = (data.assign(car = data['brand'] + ' ' + data['model'].astype(str))
-             ['car'].value_counts().head(15).reset_index())
-        d.columns = ['car', 'listings']
-        d['hover'] = d['listings'].apply(lambda v: f'{fmt_int(v)} listings')
-        show(style(hbar(d, 'car', 'listings', 'hover'), height = 460, x_title = 'Number of listings'))
-
-    with tab2:
-        c1, c2 = st.columns(2)
-        with c1:
-            st.markdown('**Distribution of prices (F CFA)**')
-            p = data['price'].dropna()
-            p = p[p <= p.quantile(0.98)]
-            fig = px.histogram(p, x = 'price', nbins = 40)
-            fig.update_traces(marker_color = BLUE, marker_line_color = 'white', marker_line_width = 1,
-                              hovertemplate = '%{x} F CFA<br>%{y} listings<extra></extra>')
-            show(style(fig, x_title = 'Price (F CFA)', y_title = 'Number of listings'))
-            st.caption('The 2 % most expensive cars are not shown, to keep the chart readable.')
-        with c2:
-            st.markdown('**Median price by year of the car (F CFA)**')
-            d = data.dropna(subset = ['year', 'price']).groupby('year')['price'].median().reset_index()
-            fig = px.line(d, x = 'year', y = 'price', markers = True)
-            fig.update_traces(line_color = BLUE, line_width = 2, marker_size = 8,
-                              hovertemplate = '<b>%{x}</b><br>%{y:,.0f} F CFA<extra></extra>')
-            show(style(fig, x_title = 'Year', y_title = 'Median price (F CFA)'))
-        st.markdown('**Number of listings by year of the car**')
+    # row: listings by year + gearbox share
+    c1, c2 = st.columns([2, 1])
+    with c1.container(key = 'card_years'):
+        card_header('Listings by year of the car', 'How old are the cars for sale')
         d = data['year'].dropna().astype(int).value_counts().sort_index().reset_index()
         d.columns = ['year', 'listings']
         d['hover'] = d['listings'].apply(lambda v: f'{fmt_int(v)} listings')
-        show(style(vbar(d, 'year', 'listings', 'hover'), height = 320, x_title = 'Year',
-                   y_title = 'Number of listings'))
+        show(style(vbar(d, 'year', 'listings', 'hover'), height = 360, y_title = 'Listings'))
+    with c2.container(key = 'card_gearbox'):
+        card_header('Gearbox', 'Share of the listings')
+        d = count_table(data, gearbox_col)
+        fig = px.pie(d, names = gearbox_col, values = 'listings', hole = 0.72,
+                     color_discrete_sequence = [BLUE, LIGHT_BLUE, '#d6e5f8'])
+        fig.update_traces(textinfo = 'none', sort = False, marker_line_color = 'white', marker_line_width = 3,
+                          hovertemplate = '<b>%{label}</b><br>%{value:,} listings (%{percent})<extra></extra>')
+        fig.update_layout(height = 230, margin = dict(l = 0, r = 0, t = 0, b = 0), showlegend = False,
+                          annotations = [dict(text = 'Total', font = dict(size = 12, color = MUTED), showarrow = False,
+                                              x = 0.5, y = 0.6),
+                                         dict(text = f'<b>{fmt_int(d["listings"].sum())}</b>',
+                                              font = dict(size = 22, color = INK), showarrow = False,
+                                              x = 0.5, y = 0.45)])
+        show(fig)
+        total = d['listings'].sum()
+        bar_list([(r[gearbox_col], f'{r["listings"] / total:.0%}', r['listings'] / total) for _, r in d.iterrows()])
 
-    with tab3:
-        c1, c2 = st.columns(2)
-        with c1:
-            st.markdown('**Listings by gearbox type**')
-            d = count_table(data, gearbox_col)
-            show(style(hbar(d, gearbox_col, 'listings', 'hover'), height = 260, x_title = 'Number of listings'))
-        with c2:
-            if source == 'Dakar-Auto':
-                st.markdown('**Listings by fuel type**')
-                d = count_table(data, 'fuel_type')
-                show(style(hbar(d, 'fuel_type', 'listings', 'hover'), height = 260,
-                           x_title = 'Number of listings'))
-            else:
-                st.markdown('**Listings by region of sale**')
-                d = count_table(data, 'region', 10)
-                show(style(hbar(d, 'region', 'listings', 'hover'), height = 260,
-                           x_title = 'Number of listings'))
-        if source == 'Dakar-Auto':
-            c1, c2 = st.columns(2)
-            with c1:
-                st.markdown('**Listings by category**')
-                d = count_table(data, 'category')
-                show(style(hbar(d, 'category', 'listings', 'hover'), height = 300,
-                           x_title = 'Number of listings'))
-            with c2:
-                st.markdown('**Listings by condition**')
-                d = count_table(data, 'condition')
-                show(style(hbar(d, 'condition', 'listings', 'hover'), height = 300,
-                           x_title = 'Number of listings'))
-        st.markdown('**Median price by gearbox type (F CFA)**')
-        d = data.groupby(gearbox_col)['price'].median().dropna().reset_index()
+    # row: brands + top models
+    c1, c2 = st.columns([1.4, 1])
+    with c1.container(key = 'card_brands'):
+        card_header('Top 10 brands', 'Click on a bar to filter the dashboard by this brand')
+        d = count_table(data, 'brand', 10)
+        show(style(hbar(d, 'brand', 'listings', 'hover'), height = 360, x_title = 'Listings'),
+             key = 'brand_chart', on_select = select_brand, selection_mode = 'points')
+    with c2.container(key = 'card_models'):
+        card_header('Top models', 'Most listed models')
+        d = (data.assign(car = data['brand'] + ' ' + data['model'].astype(str))['car']
+             .value_counts().head(8))
+        bar_list([(car, f'{fmt_int(n)} listings', n / d.max()) for car, n in d.items()])
+
+    # row: prices
+    c1, c2 = st.columns(2)
+    with c1.container(key = 'card_price_brand'):
+        card_header('Median price by brand (F CFA)', 'For the 10 brands with the most listings')
+        top = data['brand'].value_counts().head(10).index
+        d = data[data['brand'].isin(top)].groupby('brand')['price'].median().dropna().reset_index()
         d['hover'] = d['price'].apply(lambda v: f'{fmt_int(v)} F CFA')
-        show(style(hbar(d, gearbox_col, 'price', 'hover'), height = 200, x_title = 'Median price (F CFA)'))
+        show(style(hbar(d, 'brand', 'price', 'hover'), height = 330, x_title = 'Median price (F CFA)'))
+    with c2.container(key = 'card_price_year'):
+        card_header('Median price by year of the car (F CFA)', 'Recent cars are more expensive')
+        d = data.dropna(subset = ['year', 'price']).groupby('year')['price'].median().reset_index()
+        fig = px.area(d, x = 'year', y = 'price')
+        fig.update_traces(line_color = BLUE, line_width = 2, fillcolor = 'rgba(37,125,224,0.12)',
+                          hovertemplate = '<b>%{x}</b><br>%{y:,.0f} F CFA<extra></extra>')
+        show(style(fig, height = 330, y_title = 'Median price (F CFA)'))
 
-    with tab4:
-        st.caption(f'{fmt_int(len(data))} rows after the filters')
+    # row: distribution + features
+    c1, c2 = st.columns([1.4, 1])
+    with c1.container(key = 'card_distribution'):
+        card_header('Distribution of prices (F CFA)', 'The 2 % most expensive cars are not shown')
+        p = data['price'].dropna()
+        p = p[p <= p.quantile(0.98)]
+        fig = px.histogram(p, x = 'price', nbins = 40)
+        fig.update_traces(marker_color = BLUE, marker_line_color = 'white', marker_line_width = 1,
+                          hovertemplate = '%{x} F CFA<br>%{y} listings<extra></extra>')
+        show(style(fig, height = 420, y_title = 'Listings'))
+    with c2.container(key = 'card_features'):
+        if source == 'Dakar-Auto':
+            card_header('Fuel type and category', 'Share of the listings')
+            for column in ['fuel_type', 'category']:
+                d = data[column].dropna().value_counts().head(3)
+                bar_list([(k, f'{v / len(data):.0%}', v / len(data)) for k, v in d.items()])
+        else:
+            card_header('Region of sale', 'Share of the listings')
+            d = data['region'].dropna().value_counts().head(6)
+            bar_list([(k, f'{v / len(data):.0%}', v / len(data)) for k, v in d.items()])
+
+    # table
+    with st.container(key = 'card_table'):
+        t1, t2 = st.columns([3, 1], vertical_alignment = 'center')
+        with t1:
+            card_header('Listings', f'{fmt_int(len(data))} rows after the filters. '
+                                    'Select a row to see the details of the car.')
+        with t2:
+            st.download_button('Download (CSV)', to_csv(data), f'{TABLES[source]}_filtered.csv', 'text/csv',
+                               icon = ':material/download:', width = 'stretch')
         config = {
             'price': st.column_config.NumberColumn('price (F CFA)', format = 'localized'),
             'mileage': st.column_config.NumberColumn('mileage (km)', format = 'localized'),
@@ -470,9 +598,11 @@ def dashboard_page():
         }
         if 'image_url' in data.columns:
             config['image_url'] = st.column_config.ImageColumn('photo')
-        st.dataframe(data, width = 'stretch', hide_index = True, column_config = config, height = 480)
-        st.download_button('Download the filtered data (CSV)', to_csv(data),
-                           f'{TABLES[source]}_filtered.csv', 'text/csv', icon = ':material/download:')
+        event = st.dataframe(data, width = 'stretch', hide_index = True, column_config = config, height = 420,
+                             on_select = 'rerun', selection_mode = 'single-row', key = 'data_table')
+        rows = event.selection.rows if event is not None else []
+        if rows:
+            car_details(data.iloc[rows[0]])
 
 
 # ---------------------------------------------------------------
@@ -481,15 +611,15 @@ def dashboard_page():
 def raw_page():
     header('Raw data', 'Data collected with the Web Scraper Chrome extension, without cleaning.')
     for source, path in RAW_FILES.items():
-        with st.container(border = True):
+        with st.container(key = f'card_raw_{source}'):
             st.subheader(source)
             if not os.path.exists(path):
                 st.warning(f'File not found: {path}')
                 continue
             df_raw = pd.read_csv(path)
             c1, c2, c3 = st.columns([1, 1, 2])
-            kpi(c1, 'Rows', fmt_int(df_raw.shape[0]))
-            kpi(c2, 'Columns', fmt_int(df_raw.shape[1]))
+            kpi(c1, 'Rows', fmt_int(df_raw.shape[0]), icon = ':material/table_rows:')
+            kpi(c2, 'Columns', fmt_int(df_raw.shape[1]), icon = ':material/view_column:')
             with c3:
                 st.write('')
                 st.download_button(f'Download {os.path.basename(path)}', to_csv(df_raw),
@@ -507,14 +637,12 @@ def forms_page():
     header('Evaluation forms', 'Give your opinion on the application. It takes about 5 to 10 minutes.')
     c1, c2 = st.columns(2)
     with c1:
-        with st.container(border = True):
-            st.markdown('**Kobo**')
-            st.caption('Form on KoboToolbox')
+        with st.container(key = 'card_kobo'):
+            card_header('Kobo', 'Form on KoboToolbox')
             st.link_button('Open the Kobo form', KOBO_URL, type = 'primary', icon = ':material/open_in_new:')
     with c2:
-        with st.container(border = True):
-            st.markdown('**Google Forms**')
-            st.caption('Form on Google Forms')
+        with st.container(key = 'card_google'):
+            card_header('Google Forms', 'Form on Google Forms')
             st.link_button('Open the Google form', GOOGLE_FORM_URL, type = 'primary',
                            icon = ':material/open_in_new:')
 
@@ -530,5 +658,6 @@ raw = st.Page(raw_page, title = 'Raw data', icon = ':material/download:', url_pa
 forms = st.Page(forms_page, title = 'Evaluation forms', icon = ':material/rate_review:', url_path = 'forms')
 
 nav = st.navigation({'Overview': [home, guide], 'Data': [scrape, dashboard, raw], 'Feedback': [forms]})
-st.sidebar.caption('Data Collection, final project\n\nYOBARA DANGMO Axel Junior')
+st.sidebar.markdown('<div class="profile"><div class="avatar">YA</div><div><b>YOBARA DANGMO Axel</b><br>'
+                    '<span>Data Collection, final project</span></div></div>', unsafe_allow_html = True)
 nav.run()
