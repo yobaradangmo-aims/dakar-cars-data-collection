@@ -313,7 +313,7 @@ def guide_page():
 
     st.subheader('4. Raw data')
     st.write('This page gives the data collected with the Web Scraper Chrome extension, without any cleaning. '
-             'For each source you can see the number of rows, the first rows and download the full CSV file.')
+             'For each source you can see the data dimension (rows and columns), the full table and download the CSV file.')
     st.write('These files have two extra columns added by Web Scraper: `web_scraper_order` (order of the row) '
              'and `web_scraper_start_url` (page where the car was found). In the Dakar-Auto file, the image '
              'address is relative (`/img/...`): add `https://dakar-auto.com` in front to open it.')
@@ -418,7 +418,8 @@ def scrape_page():
     st.write('')
     box = st.container(key = 'card_live_table')
     with box:
-        card_header('Scraped data', 'As it is on the website, not cleaned')
+        card_header('Scraped data', f'Data dimension: {df_raw.shape[0]} rows and {df_raw.shape[1]} columns. '
+                                    'As it is on the website, not cleaned.')
     config = {'image_url': st.column_config.ImageColumn('photo')} if 'image_url' in df_raw.columns else {}
     box.dataframe(df_raw, width = 'stretch', hide_index = True, column_config = config)
     box.download_button('Download the scraped data (CSV)', to_csv(df_raw),
@@ -671,8 +672,8 @@ def raw_page():
                                    os.path.basename(path), 'text/csv', key = source,
                                    type = 'primary', icon = ':material/download:')
             st.write('')
-            st.dataframe(df_raw.head(20), width = 'stretch', hide_index = True)
-            st.caption('First 20 rows')
+            st.caption(f'Data dimension: {fmt_int(df_raw.shape[0])} rows and {df_raw.shape[1]} columns.')
+            st.dataframe(df_raw, width = 'stretch', hide_index = True, height = 420)
 
 
 # ---------------------------------------------------------------
