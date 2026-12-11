@@ -4,6 +4,8 @@ import pandas as pd
 
 DB_PATH = 'data/cars.db'
 TABLES = {'Dakar-Auto': 'dakar_auto', 'Gaaraas': 'gaaraas'}
+# tables for the data scraped live from the application
+LIVE_TABLES = {'Dakar-Auto': 'dakar_auto_live', 'Gaaraas': 'gaaraas_live'}
 
 
 def save_data(df, table):
