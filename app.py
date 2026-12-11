@@ -162,15 +162,30 @@ def get_table(table):
     return load_data(table)
 
 
-@st.cache_resource(show_spinner = False)
+def file_stamp(path):
+    # date and size of the file: when the file changes on GitHub, the cache reads it again
+    info = os.stat(path)
+    return (info.st_mtime, info.st_size)
+
+
+@st.cache_resource(show_spinner = False, max_entries = 4)
+def read_raw(path, stamp):
+    # read as text, exactly as Web Scraper saved it: no conversion, empty cells stay empty
+    return pd.read_csv(path, dtype = str, keep_default_na = False)
+
+
 def get_raw(path):
-    return pd.read_csv(path)
+    return read_raw(path, file_stamp(path))
 
 
-@st.cache_resource(show_spinner = False)
-def get_file_bytes(path):
+@st.cache_resource(show_spinner = False, max_entries = 4)
+def read_file_bytes(path, stamp):
     with open(path, 'rb') as f:
         return f.read()
+
+
+def get_file_bytes(path):
+    return read_file_bytes(path, file_stamp(path))
 
 
 @st.cache_resource(show_spinner = False, max_entries = 30)
@@ -744,8 +759,12 @@ def dashboard_page():
 # ---------------------------------------------------------------
 # RAW DATA (WEB SCRAPER)
 # ---------------------------------------------------------------
-@st.cache_resource(show_spinner = False)
 def get_pages(path):
+    return read_pages(path, file_stamp(path))
+
+
+@st.cache_resource(show_spinner = False, max_entries = 4)
+def read_pages(path, stamp):
     # page number of each row, taken from web_scraper_start_url (ex: ...voitures-4?&page=12)
     df_raw = get_raw(path)
     if 'web_scraper_start_url' not in df_raw.columns:
@@ -755,16 +774,20 @@ def get_pages(path):
     return None if pages.isna().all() else pages
 
 
-@st.cache_data(show_spinner = False)
 def column_summary(path):
+    return read_summary(path, file_stamp(path))
+
+
+@st.cache_data(show_spinner = False, max_entries = 4)
+def read_summary(path, stamp):
     df_raw = get_raw(path)
     return pd.DataFrame({
         'column': df_raw.columns,
-        'type': [str(t) for t in df_raw.dtypes],
-        'filled values': [fmt_int(df_raw[c].notna().sum()) for c in df_raw.columns],
-        'empty values': [fmt_int(df_raw[c].isna().sum()) for c in df_raw.columns],
+        'type': ['text' for c in df_raw.columns],
+        'filled values': [fmt_int((df_raw[c] != '').sum()) for c in df_raw.columns],
+        'empty values': [fmt_int((df_raw[c] == '').sum()) for c in df_raw.columns],
         'different values': [fmt_int(df_raw[c].nunique()) for c in df_raw.columns],
-        'example': [str(df_raw[c].dropna().iloc[0]) if df_raw[c].notna().any() else '' for c in df_raw.columns],
+        'example': [next((v for v in df_raw[c] if v != ''), '') for c in df_raw.columns],
     })
 
 
