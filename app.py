@@ -3,7 +3,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from scraper import scrape_dakar_auto, scrape_gaaraas, clean_dakar_auto, clean_gaaraas
+from scraper import scrape_dakar_auto, scrape_gaaraas
 import time
 from datetime import datetime
 from database import save_data, load_data, TABLES, LIVE_TABLES
@@ -156,7 +156,7 @@ def home_page():
     st.subheader('What you can do')
     a, b = st.columns(2)
     card(a, 'Scrape data', 'Choose a source and the pages to scrape. The app scrapes the real website live with '
-         'Selenium, cleans the data and saves it in the SQL database.', ['Selenium', 'Live', 'SQLite'])
+         'Selenium and saves the data, not cleaned, in the SQL database.', ['Selenium', 'Live', 'SQLite'])
     card(b, 'Dashboard', 'Explore the cleaned data: brands, prices, years, gearbox, fuel type and more, '
          'with filters by brand and year.', ['Plotly', 'Filters'])
     st.write('')
@@ -190,6 +190,7 @@ def guide_page():
 
     st.subheader('2. Scrape data')
     st.write('This page scrapes the real websites live with Selenium, at the moment you click. '
+             'The data is shown as it is on the website, without cleaning. '
              'It does not use the data already stored for the dashboard.')
     st.markdown(
         '1. Choose the source: **Dakar-Auto** or **Gaaraas**.\n'
@@ -197,8 +198,8 @@ def guide_page():
         '3. Leave **Save this scraping in the database** checked to keep the result in the tables '
         '`dakar_auto_live` or `gaaraas_live`, with the date and time of the scraping.\n'
         '4. Click **Start scraping**. A progress bar shows the page being scraped.\n'
-        '5. At the end, you see the number of cars scraped, the time it took, the cleaned data and the data '
-        'before cleaning, each with a button to download it as a CSV file.'
+        '5. At the end, you see the number of cars scraped, the time it took and the scraped data, '
+        'as it is on the website (not cleaned), with a button to download it as a CSV file.'
     )
     st.info('Scraping takes about 3 to 5 seconds per page. Start with 2 or 3 pages. '
             'The full Dakar-Auto site (2 780 pages) takes more than 2 hours: the data of the dashboard comes '
@@ -259,7 +260,7 @@ def guide_page():
 # SCRAPE DATA
 # ---------------------------------------------------------------
 def scrape_page():
-    header('Scrape data', 'Scrape the real websites live with Selenium, then clean the new data.')
+    header('Scrape data', 'Scrape the real websites live with Selenium. The data is shown as scraped, without cleaning.')
 
     with st.container(border = True):
         c1, c2, c3 = st.columns([1.2, 1, 1])
@@ -294,10 +295,8 @@ def scrape_page():
     try:
         if source == 'Dakar-Auto':
             df_raw = scrape_dakar_auto(int(nb_pages), progress, int(start_page))
-            df_clean = clean_dakar_auto(df_raw)
         else:
             df_raw = scrape_gaaraas(int(nb_pages), progress, int(start_page))
-            df_clean = clean_gaaraas(df_raw)
     except Exception as e:
         st.error(f'The scraping failed: {e}')
         return
@@ -311,27 +310,22 @@ def scrape_page():
                icon = ':material/check_circle:')
     c1, c2, c3 = st.columns(3)
     kpi(c1, 'Listings scraped', fmt_int(len(df_raw)), f'{int(nb_pages)} page(s)')
-    kpi(c2, 'After cleaning', fmt_int(len(df_clean)), f'{fmt_int(len(df_raw) - len(df_clean))} duplicate(s) removed')
+    kpi(c2, 'Columns', fmt_int(df_raw.shape[1]), 'variables')
     kpi(c3, 'Time', f'{duration:.0f} s', f'{duration / int(nb_pages):.1f} s per page')
 
     if save:
-        df_save = df_clean.copy()
+        df_save = df_raw.copy()
         df_save['scraped_at'] = scraped_at
         total = save_data(df_save, LIVE_TABLES[source])
         st.caption(f'Saved in the table {LIVE_TABLES[source]} of the database '
                    f'({fmt_int(total)} rows scraped live in total).')
 
     st.write('')
-    tab1, tab2 = st.tabs(['Cleaned data', 'Data before cleaning'])
-    with tab1:
-        config = {'image_url': st.column_config.ImageColumn('photo')} if 'image_url' in df_clean.columns else {}
-        st.dataframe(df_clean, width = 'stretch', hide_index = True, column_config = config)
-        st.download_button('Download the cleaned data (CSV)', to_csv(df_clean),
-                           f'{TABLES[source]}_live_clean.csv', 'text/csv', icon = ':material/download:')
-    with tab2:
-        st.dataframe(df_raw, width = 'stretch', hide_index = True)
-        st.download_button('Download the data before cleaning (CSV)', to_csv(df_raw),
-                           f'{TABLES[source]}_live_raw.csv', 'text/csv', icon = ':material/download:')
+    st.markdown('**Scraped data (not cleaned)**')
+    config = {'image_url': st.column_config.ImageColumn('photo')} if 'image_url' in df_raw.columns else {}
+    st.dataframe(df_raw, width = 'stretch', hide_index = True, column_config = config)
+    st.download_button('Download the scraped data (CSV)', to_csv(df_raw),
+                       f'{TABLES[source]}_live_raw.csv', 'text/csv', icon = ':material/download:')
 
 
 # ---------------------------------------------------------------
