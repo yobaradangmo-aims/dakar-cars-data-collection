@@ -1,4 +1,5 @@
 import os
+import threading
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -120,6 +121,34 @@ h2, h3 {{color: {INK}; letter-spacing: -0.4px;}}
           align-items: center; justify-content: center; font-weight: 700;}}
 .profile b {{font-size: 0.9rem; color: #ffffff;}}
 .profile span {{font-size: 0.78rem; color: #8a918c;}}
+
+/* responsive: tablets and small laptops, the columns go one under the other */
+@media (max-width: 1200px) {{
+  [data-testid="stMain"] [data-testid="stHorizontalBlock"] {{flex-wrap: wrap; row-gap: 1rem !important;
+      gap: 1rem !important;}}
+  [data-testid="stMain"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+      flex: 1 1 100% !important; width: 100% !important; min-width: 100% !important;}}
+}}
+/* responsive: phones */
+@media (max-width: 640px) {{
+  .block-container {{padding: 1rem 0.8rem 2rem 0.8rem;}}
+  h1 {{font-size: 1.9rem !important;}}
+  .subtitle {{font-size: 0.88rem;}}
+  [class*="st-key-card"], [class*="st-key-greencard"], [class*="st-key-darkcard"] {{padding: 14px 14px 8px 14px;
+      border-radius: 14px;}}
+  [data-testid="stMetric"] {{padding: 14px 16px; border-radius: 14px;}}
+  .card {{padding: 16px; border-radius: 14px; margin-bottom: 4px;}}
+  [data-testid="stMetricValue"] {{font-size: 1.5rem !important;}}
+  [data-testid="stMetricValue"] p {{font-size: 1.5rem !important;}}
+  [data-testid="stMetricLabel"] p {{font-size: 0.78rem !important;}}
+  [data-testid="stMetricLabel"] .stMarkdownEllipsis, [data-testid="stMetricDelta"] .stMarkdownEllipsis,
+  [data-testid="stMetricLabel"] p, [data-testid="stMetricDelta"] p {{white-space: normal !important;
+      overflow: visible !important; text-overflow: clip !important;}}
+  [data-testid="stMetricLabel"] [data-testid="stTooltipHoverTarget"] {{display: none;}}
+  [data-testid="stMetricIcon"] {{padding: 4px; font-size: 16px !important;}}
+  [class*="st-key-card_filters"] [data-testid="stElementContainer"] {{width: 100% !important;}}
+  [class*="st-key-card_filters"] [data-testid="stElementContainer"] > div {{width: 100% !important;}}
+}}
 </style>
 """, unsafe_allow_html = True)
 
@@ -156,6 +185,21 @@ def get_filtered(table, brands, year_min, year_max, exclude):
         data = data[data['brand'].isin(brands)]
     data = data[data['year'].between(year_min, year_max) | data['year'].isna()]
     return base, data
+
+
+@st.cache_resource(show_spinner = False)
+def warm_up():
+    # loads the database tables and the raw files once, in the background, when the app starts:
+    # the pages then open without waiting for the data
+    def run():
+        for table in TABLES.values():
+            get_table(table)
+        for path in RAW_FILES.values():
+            if os.path.exists(path):
+                get_raw(path)
+                get_pages(path)
+    threading.Thread(target = run, daemon = True).start()
+    return True
 
 
 def to_csv(df):
@@ -259,7 +303,7 @@ def home_page():
     da = get_table(TABLES['Dakar-Auto'])
     ga = get_table(TABLES['Gaaraas'])
     brands = pd.concat([da.get('brand', pd.Series(dtype = str)), ga.get('brand', pd.Series(dtype = str))])
-    c1, c2, c3, c4 = st.columns(4)
+    c1 = c2 = c3 = c4 = st.grid(4, min_column_width = 155, gap = 'medium')
     kpi(c1, 'Dakar-Auto listings', fmt_int(len(da)), 'cleaned data', ':material/directions_car:', hero = True)
     kpi(c2, 'Gaaraas listings', fmt_int(len(ga)), 'cleaned data', ':material/garage:')
     kpi(c3, 'Brands', fmt_int(brands.nunique()), 'both sources', ':material/sell:')
@@ -342,10 +386,13 @@ def guide_page():
     st.write('This page gives the data collected with the Web Scraper Chrome extension, without any cleaning.')
     st.markdown(
         '1. Choose the **dataset**: Dakar-Auto or Gaaraas.\n'
-        '2. The cards give the number of rows and columns, and the button downloads the full CSV file.\n'
-        '3. In **Preview**, choose the **first**, **last** or **random** rows, the number of rows and the columns '
+        '2. The data was collected **page by page**. In **Pages**, choose the first and the last page to look at, '
+        'or **All pages**. The page of each row comes from the column `web_scraper_start_url`.\n'
+        '3. The cards give the number of rows of these pages and the number of columns. '
+        '**Download these pages** gives the selected pages, **Download the full file** gives the whole CSV file.\n'
+        '4. In **Preview**, choose the **first**, **last** or **random** rows, the number of rows and the columns '
         'to show. **Show all rows** displays the whole file. In random mode, **New random rows** gives other rows.\n'
-        '4. **Column summary** gives, for each column, its type, the number of filled and empty values, the number '
+        '5. **Column summary** gives, for each column, its type, the number of filled and empty values, the number '
         'of different values and an example.'
     )
     st.write('These files have two extra columns added by Web Scraper: `web_scraper_order` (order of the row) '
@@ -439,7 +486,7 @@ def scrape_page():
 
     st.success(f'Scraped live from {source} on {scraped_at}, pages {int(start_page)} to {last_page}.',
                icon = ':material/check_circle:')
-    c1, c2, c3 = st.columns(3)
+    c1 = c2 = c3 = st.grid(3, min_column_width = 155, gap = 'medium')
     kpi(c1, 'Listings scraped', fmt_int(len(df_raw)), f'{int(nb_pages)} page(s)', ':material/directions_car:',
         hero = True)
     kpi(c2, 'Columns', fmt_int(df_raw.shape[1]), 'variables', ':material/view_column:')
@@ -561,7 +608,7 @@ def dashboard_page():
     years = df['year'].dropna()
     years = years[years.between(1950, 2027)]
     year_min, year_max = int(years.min()), int(years.max())
-    with st.container(key = 'card_filters', horizontal = True, vertical_alignment = 'bottom', gap = 'large'):
+    with st.container(key = 'card_filters', horizontal = True, vertical_alignment = 'bottom', gap = 'medium'):
         chosen_brands = st.multiselect('Brand', brands, placeholder = 'All brands', key = 'brands', width = 320)
         if year_min < year_max:
             year_range = st.slider('Year of the car', year_min, year_max, (year_min, year_max), width = 300)
@@ -577,7 +624,7 @@ def dashboard_page():
     filtered = len(data) != len(base)
 
     # KPI cards
-    k1, k2, k3, k4 = st.columns(4)
+    k1 = k2 = k3 = k4 = st.grid(4, min_column_width = 155, gap = 'medium')
     with k1.container(key = 'hero_listings'):
         st.metric('Listings', fmt_int(len(data)), f'{len(data) / len(df):.0%} of the data' if filtered else
                   f'{fmt_int(data["brand"].nunique())} brands', delta_color = 'off', delta_arrow = 'off',
@@ -695,6 +742,17 @@ def dashboard_page():
 # ---------------------------------------------------------------
 # RAW DATA (WEB SCRAPER)
 # ---------------------------------------------------------------
+@st.cache_resource(show_spinner = False)
+def get_pages(path):
+    # page number of each row, taken from web_scraper_start_url (ex: ...voitures-4?&page=12)
+    df_raw = get_raw(path)
+    if 'web_scraper_start_url' not in df_raw.columns:
+        return None
+    pages = pd.to_numeric(df_raw['web_scraper_start_url'].astype(str).str.extract(r'page=(\d+)')[0],
+                          errors = 'coerce')
+    return None if pages.isna().all() else pages
+
+
 @st.cache_data(show_spinner = False)
 def column_summary(path):
     df_raw = get_raw(path)
@@ -716,15 +774,52 @@ def raw_page():
     if not os.path.exists(path):
         st.warning(f'File not found: {path}')
         return
-    df_raw = get_raw(path)
+    df_all = get_raw(path)
+    pages = get_pages(path)
 
-    c1, c2, c3 = st.columns([1, 1, 2], vertical_alignment = 'center')
-    kpi(c1, 'Rows', fmt_int(df_raw.shape[0]), icon = ':material/table_rows:', hero = True)
-    kpi(c2, 'Columns', fmt_int(df_raw.shape[1]), icon = ':material/view_column:')
-    with c3:
-        st.download_button(f'Download {os.path.basename(path)}', get_file_bytes(path), os.path.basename(path),
-                           'text/csv', type = 'primary', icon = ':material/download:')
-        st.caption(f'Data dimension: {fmt_int(df_raw.shape[0])} rows and {df_raw.shape[1]} columns.')
+    # choose the pages: Web Scraper keeps the page of each row in web_scraper_start_url (...page=12)
+    with st.container(key = 'card_pages'):
+        if pages is not None:
+            first, last = int(pages.min()), int(pages.max())
+            card_header('Pages', f'The data was collected page by page, from page {first} to page {last}. '
+                                 'Choose the pages to look at.')
+            with st.container(horizontal = True, vertical_alignment = 'bottom', gap = 'medium'):
+                p_from = st.number_input('From page', min_value = first, max_value = last, value = first, step = 1,
+                                         key = f'raw_from_{source}', width = 170)
+                p_to = st.number_input('To page', min_value = first, max_value = last,
+                                       value = min(first + 9, last), step = 1, key = f'raw_to_{source}', width = 170)
+                all_pages = st.toggle('All pages', key = f'raw_allpages_{source}')
+            if all_pages:
+                df_raw = df_all.loc[pages.sort_values(kind = 'stable').index]
+                pages_text = f'all the pages ({first} to {last})'
+            else:
+                if p_from > p_to:
+                    p_from, p_to = p_to, p_from
+                mask = pages.between(p_from, p_to)
+                # rows sorted by page (Web Scraper does not save the pages in order)
+                df_raw = df_all.loc[pages[mask].sort_values(kind = 'stable').index]
+                pages_text = f'page {p_from}' if p_from == p_to else f'pages {p_from} to {p_to}'
+        else:
+            card_header('Pages', 'The page of each row is not available in this file: all the rows are shown.')
+            df_raw = df_all
+            pages_text = 'all the pages'
+
+    g = st.grid(3, min_column_width = 155, gap = 'medium', vertical_alignment = 'center')
+    c1 = c2 = g
+    kpi(c1, 'Rows', fmt_int(df_raw.shape[0]), pages_text, icon = ':material/table_rows:', hero = True)
+    kpi(c2, 'Columns', fmt_int(df_raw.shape[1]), f'{fmt_int(len(df_all))} rows in the file',
+        icon = ':material/view_column:')
+    with g.container():
+        selection = df_raw
+        st.download_button('Download these pages (CSV)', lambda: to_csv(selection),
+                           f'{TABLES[source]}_webscraper_{pages_text.replace(" ", "_")}.csv', 'text/csv',
+                           type = 'primary', icon = ':material/download:', width = 'stretch')
+        st.download_button(f'Download the full file', get_file_bytes(path), os.path.basename(path), 'text/csv',
+                           icon = ':material/download:', width = 'stretch')
+        st.caption(f'Data dimension: {fmt_int(df_raw.shape[0])} rows and {df_raw.shape[1]} columns ({pages_text}).')
+    if df_raw.empty:
+        st.info('No row on these pages.')
+        return
 
     # data preview
     with st.container(key = 'card_preview'):
@@ -785,6 +880,7 @@ dashboard = st.Page(dashboard_page, title = 'Dashboard', icon = ':material/bar_c
 raw = st.Page(raw_page, title = 'Raw data', icon = ':material/download:', url_path = 'raw-data')
 forms = st.Page(forms_page, title = 'Evaluation forms', icon = ':material/rate_review:', url_path = 'forms')
 
+warm_up()
 nav = st.navigation({'Overview': [home, guide], 'Data': [scrape, dashboard, raw], 'Feedback': [forms]})
 st.sidebar.markdown('<div class="profile"><div class="avatar">YA</div><div><b>YOBARA DANGMO Axel</b><br>'
                     '<span>Data Collection, final project</span></div></div>', unsafe_allow_html = True)
